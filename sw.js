@@ -1,7 +1,7 @@
 /* Liftbook service worker: prefer fresh files, retain cached offline versions. */
-const CACHE = 'liftbook-static-v27';
+const CACHE = 'liftbook-static-v28';
 const ASSETS = [
-  './', './index.html', './styles.css?v=20261130w', './app.js?v=20261130w', './cloud-sync.js?v=20261130w', './plan.js?v=20261130w', './manifest.webmanifest',
+  './', './index.html', './styles.css?v=20261130x', './app.js?v=20261130x', './cloud-sync.js?v=20261130x', './plan.js?v=20261130x', './manifest.webmanifest',
   './icons/icon.svg', './workout-plan.pdf?v=28aligned1'
 ];
 self.addEventListener('install', event => {
