@@ -119,6 +119,7 @@ function preparedSets(ex,equipId){
   return Array.from({length:ex.sets},(_,i)=>({
     weight:firstWeight,
     reps:ex.optional?'':String(ex.max),
+    repsInitialized:true,
     done:false,
     weightAuto:i>0
   }));
@@ -132,6 +133,17 @@ function isValidReps(value){
 function getDraftEntry(ex){const d=getDraft();const equipments=ensureEquip(ex);let entry=d.entries[ex.id];if(!entry || !equipments.some(x=>x.id===entry.equipId)) {
   entry={equipId:equipments[0].id,sets:preparedSets(ex,equipments[0].id)};d.entries[ex.id]=entry;saveDB();
 }
+let changed=false;
+for(const set of entry.sets){
+  if(set.repsInitialized===true)continue;
+  if(!ex.optional && (set.reps===''||set.reps==null)){
+    set.reps=String(ex.max);
+    set.done=false;
+  }
+  set.repsInitialized=true;
+  changed=true;
+}
+if(changed)saveDB();
 return entry;
 }
 function getSetCount(){return EXERCISES.filter(e=>!e.optional).reduce((n,ex)=>n+ex.sets,0);}
