@@ -111,6 +111,18 @@ function saveExpandedHistory(){
   try{localStorage.setItem(HISTORY_OPEN_KEY,JSON.stringify([...expandedHistorySessions]));}
   catch(error){console.warn('Could not save History view state',error);}
 }
+const WORKOUT_HISTORY_OPEN_KEY='liftbook.workout.history.open.v1';
+function loadExpandedWorkoutHistory(){
+  try{
+    const ids=JSON.parse(localStorage.getItem(WORKOUT_HISTORY_OPEN_KEY)||'[]');
+    return new Set(Array.isArray(ids)?ids.filter(id=>typeof id==='string'&&getEx(id)):[]);
+  }catch(error){return new Set();}
+}
+const expandedWorkoutHistory=loadExpandedWorkoutHistory();
+function saveExpandedWorkoutHistory(){
+  try{localStorage.setItem(WORKOUT_HISTORY_OPEN_KEY,JSON.stringify([...expandedWorkoutHistory]));}
+  catch(error){console.warn('Could not save Workout history view state',error);}
+}
 let workoutDate=today();
 let workoutDateCustomized=false;
 function validWorkoutDate(date) {
@@ -318,7 +330,7 @@ function exerciseHistory(exId){
 }
 function exerciseHistoryMarkup(exId){
   const history=exerciseHistory(exId);
-  return `<details class="other-branches exercise-history"><summary>History</summary>
+  return `<details class="other-branches exercise-history" data-ex-history="${esc(exId)}" ${expandedWorkoutHistory.has(exId)?'open':''}><summary>History</summary>
     ${!history.length?'<div class="exercise-history-empty">No saved workouts for this exercise yet.</div>':''}
     ${history.map(({session,log,equipment,branch})=>`<div class="exercise-history-row">
       <strong>${esc(branch?.name||'Unknown gym')} · ${esc(prettyDate(session.date))} · Day ${session.day}</strong>
@@ -874,7 +886,7 @@ function handleClick(event){
   else if(a==='export')exportData();
   else if(a==='import')$('#importFile').click();
   else if(a==='deleteSession'){if(confirm('Delete this workout permanently?')){db.sessions=db.sessions.filter(x=>x.id!==button.dataset.session);expandedHistorySessions.delete(button.dataset.session);saveExpandedHistory();saveDB();render();toast('Workout deleted.');}}
-  else if(a==='clearAll'){const answer=prompt('Type DELETE to permanently erase local workout data');if(answer==='DELETE'){db=initialDB();expandedHistorySessions.clear();saveExpandedHistory();saveDB();tab='workout';render(true);toast('All local records erased.');}}
+  else if(a==='clearAll'){const answer=prompt('Type DELETE to permanently erase local workout data');if(answer==='DELETE'){db=initialDB();expandedHistorySessions.clear();saveExpandedHistory();expandedWorkoutHistory.clear();saveExpandedWorkoutHistory();saveDB();tab='workout';render(true);toast('All local records erased.');}}
 }
 function handleChange(event){const target=event.target;if(target.dataset.editEquipment!==undefined){switchSessionEquipment(Number(target.dataset.editEquipment),target.value);return;}if(target.id==='editSessionDay'&&editingSession){try{captureSessionEditor();renderSessionEditor();}catch(err){toast(err.message);}return;}if(target.id==='workoutDate'){if(validWorkoutDate(target.value)){workoutDate=target.value;workoutDateCustomized=workoutDate!==today();render();}else{target.value=workoutDate;toast('Choose a valid workout date, not in the future.');}return;}if(target.id==='gymSelect'){if(tab==='history'){if(target.value===ALL_BRANCHES||db.gyms.some(g=>g.id===target.value))historyBranchSelection=target.value;}else if(target.value===ALL_BRANCHES){allBranches=true;}else if(db.gyms.some(g=>g.id===target.value)){allBranches=false;db.currentGymId=target.value;saveDB();}render();return;}if(target.id==='unitSelect'){const next=target.value;if(next!== 'kg' && next !== 'lb')return; db.settings.unit=next;saveDB();render();return;}
  if(target.dataset.equip){switchEquipment(target.dataset.equip,target.value);return;}
@@ -897,6 +909,15 @@ function handleInput(event){
     const results=$('#exerciseList');
     if(results)results.innerHTML=renderWorkoutResults();
   }
+}
+function handleWorkoutHistoryToggle(event){
+  const details=event.target;
+  if(!details?.matches?.('details.exercise-history[data-ex-history]') || !details.isConnected)return;
+  const exId=details.dataset.exHistory;
+  if(!getEx(exId) || details.open===expandedWorkoutHistory.has(exId))return;
+  if(details.open)expandedWorkoutHistory.add(exId);
+  else expandedWorkoutHistory.delete(exId);
+  saveExpandedWorkoutHistory();
 }
 function handleSubmit(event){const form=event.target;if(form.id==='editSessionForm'){event.preventDefault();saveEditedSession();return;}if(form.id==='gymForm'){event.preventDefault();const val=$('#gymName').value.trim();if(!val)return;const old=db.gyms.find(g=>g.id===form.dataset.editId);if(old)old.name=val;else{const x={id:uid(),name:val};db.gyms.push(x);db.currentGymId=x.id;allBranches=false;}saveDB();closeModal();render();toast(old?'Branch renamed.':'Gym branch created.');}
  else if(form.id==='machineForm'){
@@ -932,16 +953,22 @@ function handleSubmit(event){const form=event.target;if(form.id==='editSessionFo
   }
 }
 document.addEventListener('click',handleClick);
+document.addEventListener('toggle',handleWorkoutHistoryToggle,true);
 document.addEventListener('change',handleChange);
 document.addEventListener('input',handleInput);
 document.addEventListener('submit',handleSubmit);
-$('#importFile').addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;try{if(file.size>20*1024*1024)throw new Error('Backup too large');const input=JSON.parse(await file.text());const valid=validateBackup(input);if(!confirm(`Replace local data with this backup containing ${valid.sessions.length} workouts?`))return;db=valid;expandedHistorySessions.clear();saveExpandedHistory();saveDB();tab='workout';render(true);toast('Backup imported.');}catch(err){toast(`Import failed: ${err.message}`);}finally{event.target.value='';}});
+$('#importFile').addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;try{if(file.size>20*1024*1024)throw new Error('Backup too large');const input=JSON.parse(await file.text());const valid=validateBackup(input);if(!confirm(`Replace local data with this backup containing ${valid.sessions.length} workouts?`))return;db=valid;expandedHistorySessions.clear();saveExpandedHistory();expandedWorkoutHistory.clear();saveExpandedWorkoutHistory();saveDB();tab='workout';render(true);toast('Backup imported.');}catch(err){toast(`Import failed: ${err.message}`);}finally{event.target.value='';}});
 window.addEventListener('storage',e=>{
   if(e.key===KEY){db=loadDB();render();}
   else if(e.key===HISTORY_OPEN_KEY){
     expandedHistorySessions.clear();
     for(const id of loadExpandedHistory())expandedHistorySessions.add(id);
     if(tab==='history')render();
+  }
+  else if(e.key===WORKOUT_HISTORY_OPEN_KEY){
+    expandedWorkoutHistory.clear();
+    for(const id of loadExpandedWorkoutHistory())expandedWorkoutHistory.add(id);
+    if(tab==='workout')render();
   }
 });
 render();
