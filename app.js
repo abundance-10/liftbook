@@ -196,6 +196,7 @@ function viewWorkout(){
   <div class="day-picker">${DAYS.map(d=>{const c=EXERCISES.filter(x=>x.day===d&&!x.optional).reduce((sum,x)=>sum+x.sets,0);return `<button class="day-btn ${db.day===d?'selected':''}" data-action="day" data-day="${d}"><strong>Day ${d}</strong><small>${c} sets</small></button>`;}).join('')}</div>
   <div class="session-overview"><div><strong>Day ${db.day} · ${allBranches?'All branches':esc(gym().name)}</strong><div class="muted tiny">${prettyDate(workoutDate)} · ${dayExercises.filter(x=>!x.optional).length} exercises</div></div><span class="summary-chip" id="completeChip">${allBranches?'View only':`${completed} / ${total} sets`}</span></div>
   ${allBranches?'':`<div class="workout-date-row"><label for="workoutDate">Workout date</label><input id="workoutDate" type="date" max="${today()}" value="${esc(workoutDate)}" aria-label="Workout date"></div>`}
+  <div class="workout-pdf-access"><a href="./workout-plan.pdf?v=28" target="_blank" rel="noopener">View workout PDF</a><a href="./workout-plan.pdf?v=28" download="Liftbook_Workout_Plan_v28.pdf">Download PDF</a></div>
   <input class="text-input" id="workoutSearch" type="search" autocomplete="off" placeholder="Search exercise or machine" aria-label="Search exercises or machines" value="${esc(workoutSearch)}">
   ${allBranches?'<p class="all-branch-notice">Viewing machine records from every gym. Select one branch to log a workout.</p>':''}
   <div id="exerciseList">${renderWorkoutResults()}</div>
@@ -246,6 +247,14 @@ function viewSettings(){
     <section class="panel sync-panel" id="cloudPanel"><h2>Cloud Sync</h2><p>Loading account controls...</p></section>
     <div class="panel"><h2>Units</h2><div class="settings-row"><div><strong>Default unit for new equipment</strong><small>Each machine has its own kg/lb unit.</small></div><select id="unitSelect" class="inline-select"><option value="kg" ${db.settings.unit==='kg'?'selected':''}>kg</option><option value="lb" ${db.settings.unit==='lb'?'selected':''}>lb</option></select></div><p>Set the weight unit for each machine. Barbell weights may vary by gym.</p></div>
     <div class="panel"><h2>Backup & restore</h2><p>Save your records outside Safari. Restore them anytime.</p><div class="card-actions"><button class="btn primary" data-action="export">Export backup</button><button class="btn" data-action="import">Import backup</button></div><div class="warning">iPhone browser storage can be cleared. Export backups regularly. Sign in under Cloud Sync to synchronize devices.</div></div>
+    <section class="panel program-pdf-panel"><h2>Workout Plan PDF</h2>
+      <p>Version 28 | 3 days | 44 weekly working sets.</p>
+      <div class="card-actions">
+        <a class="btn primary" href="./workout-plan.pdf?v=28" target="_blank" rel="noopener" aria-label="View workout plan PDF">View PDF</a>
+        <a class="btn" href="./workout-plan.pdf?v=28" download="Liftbook_Workout_Plan_v28.pdf" aria-label="Download workout plan PDF">Download PDF</a>
+      </div>
+      <p class="note">Keep this PDF separately. Future routine changes will update the app and downloadable plan together.</p>
+    </section>
     <div class="panel"><h2>About your plan</h2><div class="stat-row"><span>Working sets per week</span><span class="value">${getSetCount()} + 1 optional</span></div><div class="stat-row"><span>Workout days</span><span class="value">3</span></div><div class="stat-row"><span>Routine source</span><span class="value">Your v28 PDF</span></div><p>Your plan includes rep ranges, RIR targets, and rest times. These defaults don't change when you log a session.</p><button class="btn small" data-action="help">Install on iPhone</button></div>
     <div class="panel"><h2>Danger zone</h2><p>Delete all branches, machines, and history from this device.</p><button class="btn danger" data-action="clearAll">Erase all data</button></div>`;
 }
