@@ -295,24 +295,82 @@ function updateSetInput(target){
   if(!ex||!['weight','reps'].includes(field)||!(i>=0&&i<ex.sets))return;
   const entry=getDraftEntry(ex);
   const value=target.value;
-  if(field==='reps'&&value!==''&&(+value<0||+value>99||!Number.isInteger(+value)))return;
+  if(field==='reps'&&!isValidReps(value))return;
+  const current=entry.sets[i];
   if(field==='weight'){
     const enteredUnit=target.dataset.unit;
     if(!['kg','lb'].includes(enteredUnit)||(value!==''&&(!Number.isFinite(+value)||+value<0||+value>100000)))return;
     const storedUnit=equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId));
     const kg=toKg(value,enteredUnit);
-    entry.sets[i].weight=value===''?'':fromKg(kg,storedUnit);
+    current.weight=value===''?'':fromKg(kg,storedUnit);
+    if(i>0)current.weightAuto=false;
+    const row=target.closest('.set-line');
     const otherUnit=enteredUnit==='kg'?'lb':'kg';
-    const other=target.closest('.set-line')?.querySelector('[data-set-input="weight"][data-unit="'+otherUnit+'"]');
+    const other=row?.querySelector('[data-set-input="weight"][data-unit="'+otherUnit+'"]');
     if(other)other.value=value===''?'':fromKg(kg,otherUnit);
-  }else entry.sets[i].reps=value;
+    if(i===0){
+      for(let j=1;j<entry.sets.length;j++){
+        const following=entry.sets[j];
+        if(following.weightAuto===false)continue;
+        if(following.weightAuto!==true && following.weight!=='' && following.weight!==entry.sets[0].weight)continue;
+        following.weightAuto=true;
+        following.weight=current.weight;
+        const otherRow=target.closest('[data-ex-card]')?.querySelector('[data-set-row="'+j+'"]');
+        for(const u of ['kg','lb']){
+          const input=otherRow?.querySelector('[data-set-input="weight"][data-unit="'+u+'"]');
+          if(input)input.value=inputWeight(current.weight,storedUnit,u);
+        }
+      }
+    }
+  }else current.reps=value;
+  current.done=Number(current.reps)>0;
   saveDB();
-  const line=target.closest('.set-line');
-  line?.classList.toggle('complete',Number(entry.sets[i].reps)>0);
-  const completed=completedInDraft();
+  refreshSetUI(ex);
+}
+function refreshSetUI(ex){
+  const entry=getDraftEntry(ex);
+  const card=$('[data-ex-card="'+ex.id+'"]');
+  let logged=0;
+  entry.sets.forEach((set,i)=>{
+    const done=isLoggedSet(set);
+    if(done)logged++;
+    const row=card?.querySelector('[data-set-row="'+i+'"]');
+    row?.classList.toggle('complete',done);
+    const toggle=row?.querySelector('.set-toggle');
+    if(toggle){
+      toggle.classList.toggle('logged',done);
+      toggle.setAttribute('aria-pressed',String(done));
+      toggle.setAttribute('aria-label',(done?'Unmark':'Mark')+' '+ex.name+' set '+(i+1)+' as logged');
+    }
+    const tick=toggle?.querySelector('.set-tick');
+    if(tick)tick.textContent=done?'✓':'○';
+  });
+  card?.classList.toggle('done',logged===ex.sets);
   const total=EXERCISES.filter(x=>x.day===db.day&&!x.optional).reduce((n,x)=>n+x.sets,0);
   const chip=$('#completeChip');
-  if(chip)chip.textContent=`${completed} / ${total} sets`;
+  if(chip)chip.textContent=completedInDraft()+' / '+total+' sets';
+}
+function changeReps(exId,i,delta){
+  const ex=getEx(exId);
+  if(!ex||!Number.isInteger(i)||i<0||i>=ex.sets||![-1,1].includes(delta))return;
+  const set=getDraftEntry(ex).sets[i];
+  const current=set.reps===''?0:+set.reps;
+  if(!Number.isFinite(current))return;
+  set.reps=String(Math.min(99,Math.max(0,current+delta)));
+  set.done=Number(set.reps)>0;
+  const input=$('[data-ex-card="'+exId+'"] [data-set-row="'+i+'"] [data-set-input="reps"]');
+  if(input)input.value=set.reps;
+  saveDB();
+  refreshSetUI(ex);
+}
+function toggleLoggedSet(exId,i){
+  const ex=getEx(exId);
+  if(!ex||!Number.isInteger(i)||i<0||i>=ex.sets)return;
+  const set=getDraftEntry(ex).sets[i];
+  if(!set.reps||Number(set.reps)<=0){toast('Enter reps before logging this set.');return;}
+  set.done=!isLoggedSet(set);
+  saveDB();
+  refreshSetUI(ex);
 }
 function switchEquipment(exId, equipId){const ex=getEx(exId);const machines=getEquipList(exId);if(!ex||!machines.some(x=>x.id===equipId))return;const entry=getDraftEntry(ex);if(entry.equipId===equipId)return;if(entry.sets.some(isLoggedSet)&&!confirm('Switching equipment clears the current entries for this exercise. Continue?')){render();return;}entry.equipId=equipId;entry.sets=preparedSets(ex,equipId);saveDB();render();}
 function saveSession(){if(allBranches){toast('Select a branch before logging workouts.');return;}if(!validWorkoutDate(workoutDate)){toast('Choose a valid workout date, not in the future.');return;}const draft=getDraft();const logs=[];for(const ex of EXERCISES.filter(x=>x.day===db.day)){const entry=draft.entries[ex.id];if(!entry)continue;const sets=entry.sets.filter(isLoggedSet).map(s=>({weightKg:toKg(s.weight,equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId))),reps:+s.reps}));if(sets.length)logs.push({exId:ex.id,equipId:entry.equipId,sets});}
@@ -346,6 +404,8 @@ function handleClick(event){
   else if(a==='editMachine')machineModal(null,button.dataset.eqid);
   else if(a==='closeModal')closeModal();
   else if(a==='help')showHelp();
+  else if(a==='stepReps')changeReps(button.dataset.exid,Number(button.dataset.i),Number(button.dataset.dir));
+  else if(a==='toggleSet')toggleLoggedSet(button.dataset.exid,Number(button.dataset.i));
   else if(a==='clearDraft'){if(allBranches)return;if(confirm('Clear entered reps and weights for this day?')){delete db.drafts[draftKey()];saveDB();render();toast('Draft cleared.');}}
   else if(a==='saveSession')saveSession();
   else if(a==='export')exportData();
