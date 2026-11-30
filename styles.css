@@ -713,3 +713,32 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
   .history-card-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
   .history-card-actions .btn{min-width:0;padding:7px 5px}
 }
+
+/* Confirm an unchanged suggested set by tapping its number. No ticks. */
+.workout-page .set-line>.set-confirm{
+  display:grid;
+  place-items:center;
+  align-self:center;
+  min-height:35px;
+  height:35px;
+  min-width:0;
+  width:100%;
+  padding:0;
+  border:1px solid #365574;
+  border-radius:6px;
+  background:#203752;
+  color:#b8d3ed;
+  font-size:12px;
+  font-weight:800;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.workout-page .set-line>.set-confirm.confirmed{
+  background:#21543f;
+  border-color:#51ab7c;
+  color:#d7ffe7;
+}
+.workout-page .set-line>.set-confirm:focus-visible{
+  outline:2px solid #8bc7ff;
+  outline-offset:2px;
+}
