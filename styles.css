@@ -298,3 +298,37 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
  .lp-rule-grid{grid-template-columns:1fr;gap:12px}
  .lp-volume-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Plan tables, readable nutrition lines, and PDF-aligned numbering. */
+.lp-muscle-columns{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(90px,42%);
+  gap:10px;
+  padding:10px 12px 8px;
+  color:#a8caec;
+  background:#1c334f;
+  border-top:1px solid #355374;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  font-size:9px;
+  font-weight:800;
+}
+.lp-muscle-columns span:last-child{text-align:right}
+.lp-rule-lines p{margin:5px 0 0}
+.lp-rule-lines p + p{margin-top:6px}
+.lp-page-number{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:11px 3px 8px;
+  margin:8px 0 22px;
+  border-top:1px solid #36506e;
+  color:#92b1d1;
+  font-size:10px;
+  font-weight:650;
+}
+.lp-page-number span:last-child{white-space:nowrap}
+@media(max-width:440px){
+  .lp-muscle-columns{padding:9px 13px;font-size:9px}
+}
