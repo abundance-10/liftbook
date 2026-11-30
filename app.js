@@ -133,7 +133,7 @@ function lastMatchingMachineLog(exId,equipId){
   const standard=sameStandardEquipment(name,exId);
   if(!name||(genericMachines.has(name)&&!standard))return best;
   for(const candidate of db.equipment){
-    if(candidate.id===equipId||candidate.gymId===selected.gymId||candidate.exerciseId!==exId)continue;
+    if(candidate.id===equipId||candidate.exerciseId!==exId||(!standard&&candidate.gymId===selected.gymId))continue;
     const candidateName=normalizeMachine(candidate.name);
     if(standard?!sameStandardEquipment(candidateName,exId):candidateName!==name)continue;
     const previous=lastLog(exId,candidate.id);
@@ -180,7 +180,7 @@ function isValidReps(value){
   return value==='' || (Number.isInteger(+value)&&+value>=0&&+value<=99);
 }
 function getDraftEntry(ex){const d=getDraft();const equipments=ensureEquip(ex);let entry=d.entries[ex.id];
-const preferred=equipments.find(eq=>!genericMachines.has(normalizeMachine(eq.name)))||equipments[0];
+const preferred=equipments.find(eq=>!genericMachines.has(normalizeMachine(eq.name)))||equipments.find(eq=>sameStandardEquipment(eq.name,ex.id))||equipments[0];
 if(!entry || !equipments.some(x=>x.id===entry.equipId)) {
   entry={equipId:preferred.id,sets:preparedSets(ex,preferred.id)};d.entries[ex.id]=entry;saveDB();
 }else{
