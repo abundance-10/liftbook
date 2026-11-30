@@ -190,13 +190,13 @@ function viewWorkout(){
   <p class="note">${allBranches?'Read-only comparison. Select a branch to enter weights and save workouts.':'Weights are tracked per machine. Enter repetitions to complete sets. Your draft saves automatically.'}</p>`;
 }
 function viewHistory(){
- const filtered=db.sessions.filter(s=>s.gymId===db.currentGymId).slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+ const filtered=db.sessions.filter(s=>allBranches || s.gymId===db.currentGymId).slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
  const totalSets=filtered.reduce((n,s)=>n+s.logs.reduce((m,l)=>m+l.sets.length,0),0);
- return `<div class="hero"><div><span class="kicker">Training history</span><h1>Your progress.</h1><p class="subtitle">Review previous loads for this branch.</p></div></div>${gymSwitch()}
+ return `<div class="hero"><div><span class="kicker">Training history</span><h1>Your progress.</h1><p class="subtitle">Review previous loads across your gym branches.</p></div></div>${gymSwitch()}
  <div class="tile-grid"><div class="tile"><div class="value">${filtered.length}</div><div class="unit">Workouts</div></div><div class="tile"><div class="value">${totalSets}</div><div class="unit">Sets logged</div></div><div class="tile"><div class="value">${new Set(filtered.map(s=>s.date)).size}</div><div class="unit">Training days</div></div></div>
  <div class="section-bar"><h2>Saved workouts</h2></div>
- ${filtered.length?filtered.map(s=>`<details class="history-item"><summary><div class="row between"><div><strong>Day ${s.day} · ${prettyDate(s.date)}</strong><div class="muted tiny">${s.logs.length} exercises · ${s.logs.reduce((n,x)=>n+x.sets.length,0)} sets</div></div><span class="tag">View</span></div></summary><div class="history-detail">${s.logs.map(log=>{const ex=getEx(log.exId);const machine=db.equipment.find(m=>m.id===log.equipId);return `<div class="history-ex"><strong>${esc(ex?.name||log.exId)}</strong><div>${esc(machine?.name||'Equipment')} · ${log.sets.map((set,i)=>`Set ${i+1}: ${displayWeight(set.weightKg,machine)} × ${set.reps}${set.rir!=null && set.rir!==''?` · ${esc(set.rir)} RIR`:''}`).join(' | ')}</div></div>`;}).join('')}<div class="card-actions"><button class="btn small danger" data-action="deleteSession" data-session="${esc(s.id)}">Delete this workout</button></div></div></details>`).join(''):'<div class="empty"><strong>No workouts here yet</strong>Save a workout to start tracking this branch.</div>'}
- <p class="note">Switch branches to inspect separate workout histories.</p>`;
+ ${filtered.length?filtered.map(s=>`<details class="history-item"><summary><div class="row between"><div><strong>${allBranches?esc(db.gyms.find(g=>g.id===s.gymId)?.name||'Unknown branch')+' · ':''}Day ${s.day} · ${prettyDate(s.date)}</strong><div class="muted tiny">${s.logs.length} exercises · ${s.logs.reduce((n,x)=>n+x.sets.length,0)} sets</div></div><span class="tag">View</span></div></summary><div class="history-detail">${s.logs.map(log=>{const ex=getEx(log.exId);const machine=db.equipment.find(m=>m.id===log.equipId);return `<div class="history-ex"><strong>${esc(ex?.name||log.exId)}</strong><div>${esc(machine?.name||'Equipment')} · ${log.sets.map((set,i)=>`Set ${i+1}: ${displayWeight(set.weightKg,machine)} × ${set.reps}${set.rir!=null && set.rir!==''?` · ${esc(set.rir)} RIR`:''}`).join(' | ')}</div></div>`;}).join('')}<div class="card-actions"><button class="btn small danger" data-action="deleteSession" data-session="${esc(s.id)}">Delete this workout</button></div></div></details>`).join(''):'<div class="empty"><strong>No workouts here yet</strong>Save a workout to start tracking this branch.</div>'}
+ <p class="note">Choose All branches to see every saved workout together.</p>`;
 }
 
 function renderEquipmentResults() {
@@ -326,7 +326,21 @@ function handleChange(event){const target=event.target;if(target.id==='gymSelect
  if(target.dataset.equip){switchEquipment(target.dataset.equip,target.value);return;}
  if(target.dataset.setInput)updateSetInput(target);
 }
-function handleInput(event){const t=event.target;if(t.dataset.setInput){updateSetInput(t);return;}if(t.id==='machineSearch'){machineSearch=t.value.toLowerCase().trim();const pos=t.selectionStart;render();const search=$('#machineSearch');search?.focus();if(search&&pos!=null)search.setSelectionRange(pos,pos);}}
+function handleInput(event){
+  const target=event.target;
+  if(target.dataset.setInput){updateSetInput(target);return;}
+  if(target.id==='machineSearch'){
+    machineSearch=target.value;
+    const results=$('#equipmentResults');
+    if(results)results.innerHTML=renderEquipmentResults();
+    return;
+  }
+  if(target.id==='workoutSearch'){
+    workoutSearch=target.value;
+    const results=$('#exerciseList');
+    if(results)results.innerHTML=renderWorkoutResults();
+  }
+}
 function handleSubmit(event){const form=event.target;if(form.id==='gymForm'){event.preventDefault();const val=$('#gymName').value.trim();if(!val)return;const old=db.gyms.find(g=>g.id===form.dataset.editId);if(old)old.name=val;else{const x={id:uid(),name:val};db.gyms.push(x);db.currentGymId=x.id;allBranches=false;}saveDB();closeModal();render();toast(old?'Branch renamed.':'Gym branch created.');}
  else if(form.id==='machineForm'){
     event.preventDefault();
