@@ -154,7 +154,8 @@ function branchesUsingNamedMachine(exId,name){
   const related=db.equipment.filter(eq=>
     eq.exerciseId===exId&&normalizeMachine(eq.name)===normalized
   );
-  const ids=new Set(related.filter(eq=>!eq.archived).map(eq=>eq.gymId));
+  // Branch badges reflect workouts actually saved, not profile creation.
+  const ids=new Set();
   const relatedIds=new Set(related.map(eq=>eq.id));
   for(const session of db.sessions){
     if(session.logs?.some(log=>log.exId===exId&&relatedIds.has(log.equipId)))
@@ -179,11 +180,11 @@ const MACHINE_SUGGESTIONS={
   'cable-lateral':['Matrix Cable Station','Technogym Cable Station','Life Fitness Cable Station']
 };
 const COMPATIBLE_STATIONS={'leg-press':['calf-raise'],'calf-raise':['leg-press']};
-function machineNameSuggestions(exId){
+function machineNameSuggestions(exId,gymId=db.currentGymId){
   const compatible=COMPATIBLE_STATIONS[exId]||[];
   const existing=db.equipment.filter(eq=>
     !eq.archived && (eq.exerciseId===exId
-      || (eq.gymId===db.currentGymId&&compatible.includes(eq.exerciseId)))
+      || (eq.gymId===gymId&&compatible.includes(eq.exerciseId)))
   ).map(eq=>eq.name).filter(name=>!genericMachines.has(normalizeMachine(name)));
   const used=new Set();
   return [...existing,...(MACHINE_SUGGESTIONS[exId]||[])].filter(name=>{
@@ -192,8 +193,8 @@ function machineNameSuggestions(exId){
     used.add(normalized);return true;
   });
 }
-function machineSuggestionOptions(exId){
-  return machineNameSuggestions(exId).map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
+function machineSuggestionOptions(exId,gymId=db.currentGymId){
+  return machineNameSuggestions(exId,gymId).map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
 }
 function relatedMachineOptions(exId,gymId=db.currentGymId){
   const compatible=COMPATIBLE_STATIONS[exId]||[];
@@ -211,8 +212,16 @@ function relatedMachineOptions(exId,gymId=db.currentGymId){
 }
 function sharedMachineOptions(exId,gymId=db.currentGymId){
   const seen=new Set(getEquipList(exId,gymId).map(eq=>normalizeMachine(eq.name)));
+  const loggedEquipment=new Set();
+  for(const session of db.sessions){
+    for(const log of session.logs||[]){
+      const eq=db.equipment.find(item=>item.id===log.equipId);
+      if(log.exId===exId&&eq?.gymId===session.gymId)loggedEquipment.add(eq.id);
+    }
+  }
   const candidates=db.equipment.filter(eq=>
     eq.exerciseId===exId && eq.gymId!==gymId && !eq.archived
+    && loggedEquipment.has(eq.id)
     && !genericMachines.has(normalizeMachine(eq.name))
   ).sort((a,b)=>a.name.localeCompare(b.name));
   return candidates.filter(eq=>{
@@ -932,7 +941,16 @@ function switchEquipment(exId,selection){
   if(!(shared||related)&&!target)return;
   const entry=getDraftEntry(ex);
   if(target&&entry.equipId===target.id)return;
-  if(entry.sets.some(isLoggedSet)&&!confirm('Switching equipment clears the current entries for this exercise. Continue?')){
+  const previousEquipment=db.equipment.find(eq=>eq.id===entry.equipId);
+  const changedByUser=entry.sets.some(set=>
+    isLoggedSet(set)||set.weightEdited===true||set.repsEdited===true
+    ||set.changedByUser===true||set.acknowledged===true||set.done===true
+  );
+  // A related exercise can use this same physical machine.
+  // Keep any entered sets; never copy the other exercise's training history.
+  const reuseStation=shared||related;
+  if(!reuseStation&&changedByUser
+    &&!confirm('Different equipment uses separate loads. Replace entered sets?')){
     render();
     return;
   }
@@ -944,8 +962,21 @@ function switchEquipment(exId,selection){
     };
     db.equipment.push(target);
   }
+  if(reuseStation&&changedByUser){
+    const previousUnit=equipmentUnit(previousEquipment);
+    const targetUnit=equipmentUnit(target);
+    if(previousUnit!==targetUnit){
+      for(const set of entry.sets){
+        for(const field of ['weight','baselineWeight']){
+          if(set[field]!==''&&set[field]!=null&&Number.isFinite(+set[field]))
+            set[field]=fromKg(toKg(set[field],previousUnit),targetUnit);
+        }
+      }
+    }
+  }else{
+    entry.sets=preparedSets(ex,target.id);
+  }
   entry.equipId=target.id;
-  entry.sets=preparedSets(ex,target.id);
   entry.equipmentManuallySelected=true;
   saveDB();
   render();
@@ -1023,7 +1054,7 @@ function handleClick(event){
   else if(a==='clearAll'){const answer=prompt('Type DELETE to permanently erase local workout data');if(answer==='DELETE'){db=initialDB();expandedHistorySessions.clear();saveExpandedHistory();expandedWorkoutHistory.clear();saveExpandedWorkoutHistory();saveDB();tab='workout';render(true);toast('All local records erased.');}}
 }
 function handleChange(event){const target=event.target;
- if(target.id==='machineSuggestionSelect'){
+ if(target.id==='machineNameSuggestionsSelect'){
    if(target.value){const name=$('#machineName');if(name)name.value=target.value;}
    return;
  }
