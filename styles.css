@@ -657,3 +657,25 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
   .history-edit-set-head,.history-edit-set{grid-template-columns:23px minmax(0,1fr) minmax(0,.8fr) 27px;gap:5px}
   .history-edit-log-title .btn{padding:4px 6px}
 }
+
+/* Saved exercise history: all gyms, all workout dates. */
+.exercise-history{margin-top:7px}
+.exercise-history summary{
+  color:#a8d8ff;
+  cursor:pointer;
+  font-size:11px;
+  font-weight:750;
+  padding:3px 0;
+}
+.exercise-history[open] summary{margin-bottom:7px}
+.exercise-history-row{
+  padding:9px 4px;
+  border-top:1px solid #31506e;
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.exercise-history-row strong{font-size:11px;color:#d5eaff}
+.exercise-history-machine{color:#97c8f0;font-size:10px;font-weight:700}
+.exercise-history-sets{color:#b7cadd;font-size:11px;line-height:1.45}
+.exercise-history-empty{padding:8px 3px;color:#a6bad0;font-size:11px}
