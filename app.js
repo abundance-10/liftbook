@@ -303,7 +303,7 @@ function validateBackup(raw){
   return clean;
 }
 function handleClick(event){
-  const nav=event.target.closest('[data-tab]');if(nav){const nextTab=nav.dataset.tab;if(nextTab==='history')historyBranchSelection=ALL_BRANCHES;if(tab==='history'&&nextTab!=='history')allBranches=false;tab=nextTab;machineSearch='';render(true);return;}
+  const nav=event.target.closest('[data-tab]');if(nav){const nextTab=nav.dataset.tab;if(nextTab==='history')historyBranchSelection=ALL_BRANCHES;tab=nextTab;machineSearch='';render(true);return;}
   if(event.target.id==='helpBtn'){showHelp();return;}
   if(event.target.id==='modalBackdrop'){closeModal();return;}
   const button=event.target.closest('[data-action]');if(!button)return;
