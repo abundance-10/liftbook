@@ -77,13 +77,23 @@ let workoutSearch='';
 let allBranches=false;
 const ALL_BRANCHES='__all_branches__';
 let historyBranchSelection=ALL_BRANCHES;
+let workoutDate=today();
+let workoutDateCustomized=false;
+function validWorkoutDate(date) {
+ const parts=/^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+ if(!parts||date>today())return false;
+ const actual=new Date(Number(parts[1]),Number(parts[2])-1,Number(parts[3]));
+ return actual.getFullYear()===Number(parts[1])&&actual.getMonth()+1===Number(parts[2])&&actual.getDate()===Number(parts[3]);
+}
+const compareSessions=(a,b)=>String(a.date||'').localeCompare(String(b.date||'')) || String(a.createdAt||'').localeCompare(String(b.createdAt||''));
+const newerLog=(a,b)=>a.sessionDate===b.sessionDate?a.sessionCreatedAt>b.sessionCreatedAt:a.sessionDate>b.sessionDate;
 function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(db));window.dispatchEvent(new Event('liftbook:data-saved'));return true;}catch(err){console.error(err);toast('Storage unavailable. Export a backup.');return false;}}
 function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.classList.remove('show'),3000);}
 function gym(){return db.gyms.find(g=>g.id===db.currentGymId)||db.gyms[0];}
 function gymSwitch(){const selection=tab==='history'?historyBranchSelection:allBranches?ALL_BRANCHES:db.currentGymId;return `<div class="branch-switch"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 9h1m6 0h1"/></svg><select id="gymSelect" aria-label="Current gym branch"><option value="${ALL_BRANCHES}" ${selection===ALL_BRANCHES?'selected':''}>All branches</option>${db.gyms.map(g=>`<option value="${esc(g.id)}" ${selection===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select><button class="btn small add" data-action="addGym" aria-label="Add gym branch">+ Branch</button></div>`;}
 function getEquipList(exId,gymId=db.currentGymId){return db.equipment.filter(x=>x.exerciseId===exId && x.gymId===gymId && !x.archived);}
 function ensureEquip(ex){let items=getEquipList(ex.id);if(!items.length){const x={id:uid(),gymId:db.currentGymId,exerciseId:ex.id,name:ex.kind==='Bodyweight'?'Bodyweight':ex.kind==='Barbell'?'Bar / rack':ex.kind==='Dumbbell'?'Dumbbell rack':'Default machine',unit:db.settings.unit,notes:'',archived:false};db.equipment.push(x);saveDB();items=[x];}return items;}
-function lastLog(exId,equipId){let winner=null;for(const s of db.sessions){const log=s.logs.find(x=>x.exId===exId && x.equipId===equipId);if(log&&(!winner||s.createdAt>winner.sessionCreatedAt))winner={...log,sessionDate:s.date,sessionDay:s.day,sessionCreatedAt:s.createdAt};}return winner;}
+function lastLog(exId,equipId){let winner=null,winnerSession=null;for(const s of db.sessions){const log=s.logs.find(x=>x.exId===exId && x.equipId===equipId);if(log&&(!winnerSession||compareSessions(s,winnerSession)>0)){winner={...log,sessionDate:s.date,sessionDay:s.day,sessionCreatedAt:s.createdAt};winnerSession=s;}}return winner;}
 const normalizeMachine = name => String(name||'').trim().replace(/\s+/g,' ').toLowerCase();
 const genericMachines = new Set(['default machine','default equipment','bar / rack','dumbbell rack','bodyweight']);
 function lastMatchingMachineLog(exId,equipId){
@@ -96,7 +106,7 @@ function lastMatchingMachineLog(exId,equipId){
   for(const candidate of db.equipment){
     if(candidate.id===equipId||candidate.gymId===selected.gymId||candidate.exerciseId!==exId||candidate.archived||normalizeMachine(candidate.name)!==name)continue;
     const previous=lastLog(exId,candidate.id);
-    if(previous&&(!best||previous.sessionCreatedAt>best.sessionCreatedAt))best={...previous,isMatch:true,source:candidate,sourceGym:db.gyms.find(g=>g.id===candidate.gymId)?.name||'Other branch'};
+    if(previous&&(!best||newerLog(previous,best)))best={...previous,isMatch:true,source:candidate,sourceGym:db.gyms.find(g=>g.id===candidate.gymId)?.name||'Other branch'};
   }
   return best;
 }
@@ -116,7 +126,7 @@ function otherBranchHistory(exId){
     if(branch.id === db.currentGymId) continue;
     const machines=db.equipment.filter(eq=>eq.exerciseId===exId && eq.gymId===branch.id && !eq.archived);
     const candidates=machines.map(eq=>({equipment:eq,log:lastLog(exId,eq.id)})).filter(x=>x.log);
-    candidates.sort((a,b)=>b.log.sessionCreatedAt.localeCompare(a.log.sessionCreatedAt));
+    candidates.sort((a,b)=>b.log.sessionDate.localeCompare(a.log.sessionDate)||b.log.sessionCreatedAt.localeCompare(a.log.sessionCreatedAt));
     if(!candidates.length) continue;
     const latest=candidates[0];
     const first=latest.log.sets.find(set=>set.reps > 0);
@@ -177,13 +187,15 @@ function renderWorkoutResults() {
   return matched.map(({ex,idx})=>allBranches?allBranchesExerciseCard(ex,idx):exerciseCard(ex,idx)).join('');
 }
 function viewWorkout(){
+  if(!workoutDateCustomized)workoutDate=today();
   const dayExercises=EXERCISES.filter(ex=>ex.day===db.day);
   const total=dayExercises.filter(x=>!x.optional).reduce((sum,x)=>sum+x.sets,0);
   const completed=allBranches?0:completedInDraft();
   return `<div class="hero"><div><span class="kicker">Workout log</span><h1>Build your record.</h1><p class="subtitle">Different branches. Separate machine histories.</p></div></div>
   ${gymSwitch()}
   <div class="day-picker">${DAYS.map(d=>{const c=EXERCISES.filter(x=>x.day===d&&!x.optional).reduce((sum,x)=>sum+x.sets,0);return `<button class="day-btn ${db.day===d?'selected':''}" data-action="day" data-day="${d}"><strong>Day ${d}</strong><small>${c} sets</small></button>`;}).join('')}</div>
-  <div class="session-overview"><div><strong>Day ${db.day} · ${allBranches?'All branches':esc(gym().name)}</strong><div class="muted tiny">${prettyDate(today())} · ${dayExercises.filter(x=>!x.optional).length} exercises</div></div><span class="summary-chip" id="completeChip">${allBranches?'View only':`${completed} / ${total} sets`}</span></div>
+  <div class="session-overview"><div><strong>Day ${db.day} · ${allBranches?'All branches':esc(gym().name)}</strong><div class="muted tiny">${prettyDate(workoutDate)} · ${dayExercises.filter(x=>!x.optional).length} exercises</div></div><span class="summary-chip" id="completeChip">${allBranches?'View only':`${completed} / ${total} sets`}</span></div>
+  ${allBranches?'':`<div class="workout-date-row"><label for="workoutDate">Workout date</label><input id="workoutDate" type="date" max="${today()}" value="${esc(workoutDate)}" aria-label="Workout date"></div>`}
   <input class="text-input" id="workoutSearch" type="search" autocomplete="off" placeholder="Search exercise or machine" aria-label="Search exercises or machines" value="${esc(workoutSearch)}">
   ${allBranches?'<p class="all-branch-notice">Viewing machine records from every gym. Select one branch to log a workout.</p>':''}
   <div id="exerciseList">${renderWorkoutResults()}</div>
@@ -191,7 +203,7 @@ function viewWorkout(){
   <p class="note">${allBranches?'Read-only comparison. Select a branch to enter weights and save workouts.':'Weights are tracked per machine. Enter repetitions to complete sets. Your draft saves automatically.'}</p>`;
 }
 function viewHistory(){
- const filtered=db.sessions.filter(s=>historyBranchSelection===ALL_BRANCHES || s.gymId===historyBranchSelection).slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+ const filtered=db.sessions.filter(s=>historyBranchSelection===ALL_BRANCHES || s.gymId===historyBranchSelection).slice().sort((a,b)=>compareSessions(b,a));
  const totalSets=filtered.reduce((n,s)=>n+s.logs.reduce((m,l)=>m+l.sets.length,0),0);
  return `<div class="hero"><div><span class="kicker">Training history</span><h1>Your progress.</h1><p class="subtitle">Review previous loads across your gym branches.</p></div></div>${gymSwitch()}
  <div class="tile-grid"><div class="tile"><div class="value">${filtered.length}</div><div class="unit">Workouts</div></div><div class="tile"><div class="value">${totalSets}</div><div class="unit">Sets logged</div></div><div class="tile"><div class="value">${new Set(filtered.map(s=>s.date)).size}</div><div class="unit">Training days</div></div></div>
@@ -285,12 +297,13 @@ function updateSetInput(target){
   if(chip)chip.textContent=`${completed} / ${total} sets`;
 }
 function switchEquipment(exId, equipId){const ex=getEx(exId);const machines=getEquipList(exId);if(!ex||!machines.some(x=>x.id===equipId))return;const entry=getDraftEntry(ex);if(entry.equipId===equipId)return;if(entry.sets.some(s=>Number(s.reps)>0)&&!confirm('Switching equipment clears the current entries for this exercise. Continue?')){render();return;}entry.equipId=equipId;entry.sets=preparedSets(ex,equipId);saveDB();render();}
-function saveSession(){if(allBranches){toast('Select a branch before logging workouts.');return;}const draft=getDraft();const logs=[];for(const ex of EXERCISES.filter(x=>x.day===db.day)){const entry=draft.entries[ex.id];if(!entry)continue;const sets=entry.sets.filter(s=>s.reps!==''&&Number.isInteger(+s.reps)&&+s.reps>0).map(s=>({weightKg:toKg(s.weight,equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId))),reps:+s.reps}));if(sets.length)logs.push({exId:ex.id,equipId:entry.equipId,sets});}
+function saveSession(){if(allBranches){toast('Select a branch before logging workouts.');return;}if(!validWorkoutDate(workoutDate)){toast('Choose a valid workout date, not in the future.');return;}const draft=getDraft();const logs=[];for(const ex of EXERCISES.filter(x=>x.day===db.day)){const entry=draft.entries[ex.id];if(!entry)continue;const sets=entry.sets.filter(s=>s.reps!==''&&Number.isInteger(+s.reps)&&+s.reps>0).map(s=>({weightKg:toKg(s.weight,equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId))),reps:+s.reps}));if(sets.length)logs.push({exId:ex.id,equipId:entry.equipId,sets});}
   if(!logs.length){toast('Enter reps for at least one set.');return;}
   const planned=EXERCISES.filter(x=>x.day===db.day&&!x.optional).reduce((s,x)=>s+x.sets,0);
   const completed=logs.filter(x=>x.exId!=='pull-up-optional').reduce((s,x)=>s+x.sets.length,0);
   if(completed<planned&&!confirm(`Only ${completed} of ${planned} planned sets are logged. Save this partial workout?`))return;
-  db.sessions.push({id:uid(),gymId:db.currentGymId,day:db.day,date:today(),createdAt:new Date().toISOString(),logs});
+  db.sessions.push({id:uid(),gymId:db.currentGymId,day:db.day,date:workoutDate,createdAt:new Date().toISOString(),logs});
+   workoutDate=today();workoutDateCustomized=false;
   delete db.drafts[draftKey()];saveDB();historyBranchSelection=ALL_BRANCHES;tab='history';render(true);toast('Workout saved to this device.');
 }
 function exportData(){const data={app:'Liftbook',exportedAt:new Date().toISOString(),...db};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const link=document.createElement('a');const url=URL.createObjectURL(blob);link.href=url;link.download=`liftbook-backup-${today()}.json`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),12000);toast('Backup ready. Save it in Files.');}
@@ -323,7 +336,7 @@ function handleClick(event){
   else if(a==='archiveMachine'){const eq=db.equipment.find(x=>x.id===button.dataset.eqid);if(eq&&confirm('Archive this machine? Its history remains saved.')){eq.archived=true;const remaining=getEquipList(eq.exerciseId,eq.gymId);if(!remaining.length){const ex=getEx(eq.exerciseId);db.equipment.push({id:uid(),gymId:eq.gymId,exerciseId:eq.exerciseId,name:ex.kind==='Machine'?'Default machine':'Default equipment',unit:db.settings.unit,notes:'',archived:false});}saveDB();closeModal();render();}}
   else if(a==='clearAll'){const answer=prompt('Type DELETE to permanently erase local workout data');if(answer==='DELETE'){db=initialDB();saveDB();tab='workout';render(true);toast('All local records erased.');}}
 }
-function handleChange(event){const target=event.target;if(target.id==='gymSelect'){if(tab==='history'){if(target.value===ALL_BRANCHES||db.gyms.some(g=>g.id===target.value))historyBranchSelection=target.value;}else if(target.value===ALL_BRANCHES){allBranches=true;}else if(db.gyms.some(g=>g.id===target.value)){allBranches=false;db.currentGymId=target.value;saveDB();}render();return;}if(target.id==='unitSelect'){const next=target.value;if(next!== 'kg' && next !== 'lb')return; db.settings.unit=next;saveDB();render();return;}
+function handleChange(event){const target=event.target;if(target.id==='workoutDate'){if(validWorkoutDate(target.value)){workoutDate=target.value;workoutDateCustomized=workoutDate!==today();render();}else{target.value=workoutDate;toast('Choose a valid workout date, not in the future.');}return;}if(target.id==='gymSelect'){if(tab==='history'){if(target.value===ALL_BRANCHES||db.gyms.some(g=>g.id===target.value))historyBranchSelection=target.value;}else if(target.value===ALL_BRANCHES){allBranches=true;}else if(db.gyms.some(g=>g.id===target.value)){allBranches=false;db.currentGymId=target.value;saveDB();}render();return;}if(target.id==='unitSelect'){const next=target.value;if(next!== 'kg' && next !== 'lb')return; db.settings.unit=next;saveDB();render();return;}
  if(target.dataset.equip){switchEquipment(target.dataset.equip,target.value);return;}
  if(target.dataset.setInput)updateSetInput(target);
 }
