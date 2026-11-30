@@ -205,19 +205,29 @@ return entry;
 }
 function getSetCount(){return EXERCISES.filter(e=>!e.optional).reduce((n,ex)=>n+ex.sets,0);}
 function completedInDraft(){if(allBranches)return 0;const draft=getDraft();return EXERCISES.filter(ex=>ex.day===db.day && !ex.optional).reduce((n,ex)=>n+(draft.entries[ex.id]?.sets||[]).filter(isLoggedSet).length,0);}
-function otherBranchHistory(exId){
-  const results=[];
-  for(const branch of db.gyms){
-    if(branch.id === db.currentGymId) continue;
-    const machines=db.equipment.filter(eq=>eq.exerciseId===exId && eq.gymId===branch.id && !eq.archived);
-    const candidates=machines.map(eq=>({equipment:eq,log:lastLog(exId,eq.id)})).filter(x=>x.log);
-    candidates.sort((a,b)=>b.log.sessionDate.localeCompare(a.log.sessionDate)||b.log.sessionCreatedAt.localeCompare(a.log.sessionCreatedAt));
-    if(!candidates.length) continue;
-    const latest=candidates[0];
-    const first=latest.log.sets.find(set=>set.reps > 0);
-    if(first) results.push(`${branch.name}: ${displayWeight(first.weightKg,latest.equipment)} × ${first.reps} (Day ${latest.log.sessionDay}, ${prettyDate(latest.log.sessionDate)}, ${latest.equipment.name})`);
+function exerciseHistory(exId){
+  const entries=[];
+  for(const session of db.sessions){
+    for(const log of session.logs||[]){
+      if(log.exId!==exId)continue;
+      const equipment=db.equipment.find(item=>item.id===log.equipId);
+      const branch=db.gyms.find(item=>item.id===session.gymId);
+      entries.push({session,log,equipment,branch});
+    }
   }
-  return results;
+  entries.sort((a,b)=>compareSessions(b.session,a.session));
+  return entries;
+}
+function exerciseHistoryMarkup(exId){
+  const history=exerciseHistory(exId);
+  if(!history.length)return '';
+  return `<details class="other-branches exercise-history"><summary>All workout history (${history.length}) · Every gym</summary>
+    ${history.map(({session,log,equipment,branch})=>`<div class="exercise-history-row">
+      <strong>${esc(branch?.name||'Unknown gym')} · ${esc(prettyDate(session.date))} · Day ${session.day}</strong>
+      <span class="exercise-history-machine">${esc(equipment?.name||'Equipment')}</span>
+      <div class="exercise-history-sets">${log.sets.map((set,i)=>`Set ${i+1}: ${esc(displayWeight(set.weightKg,equipment))} × ${set.reps} reps`).join(' · ')}</div>
+    </div>`).join('')}
+  </details>`;
 }
 function exerciseCard(ex,idx){
   const entry=getDraftEntry(ex);
@@ -229,12 +239,12 @@ function exerciseCard(ex,idx){
   const ready=!ex.optional && prevFirst && prevFirst.reps >= ex.max && ex.max>0;
   const readySets=entry.sets.filter(isLoggedSet).length;
   const machineInfo=prev ? `${prev.isMatch?'Matching '+prev.sourceGym+' machine':'Last on this machine'} · Day ${prev.sessionDay} · ${prettyDate(prev.sessionDate)} · ${prev.sets.map(set=>set.reps?`${displayWeight(set.weightKg,equipment)} × ${set.reps}`:'').filter(Boolean).join(' / ')}` : 'No history for this gym / machine yet';
-  const otherGyms=otherBranchHistory(ex.id);
+  const allHistory=exerciseHistoryMarkup(ex.id);
   const options=machines.map(m=>`<option value="${esc(m.id)}" ${m.id===entry.equipId?'selected':''}>${esc(m.name)}</option>`).join('');
   return `<article class="exercise-card" data-ex-card="${esc(ex.id)}">
     <div class="ex-title-row"><span class="ex-num">${ex.optional?'+':String(idx+1).padStart(2,'0')}</span><div class="grow"><div class="exercise-title">${esc(ex.name)}</div><div class="exercise-meta">${ex.optional?'1 OPTIONAL SET · MAX CLEAN REPS':`${ex.sets} SETS · ${ex.min}–${ex.max} REPS`} · ${ex.rir} RIR · ${timestr(ex.rest)}</div></div></div>
     <div class="ex-fields"><div><label for="equipment-${esc(ex.id)}" class="label">${ex.kind==='Machine'||ex.kind==='Cable'?'Machine / station':'Equipment'}</label><select class="equip-select" data-equip="${esc(ex.id)}" id="equipment-${esc(ex.id)}">${options}</select></div><button class="btn small" data-action="addMachine" data-exid="${esc(ex.id)}">+ New</button></div>
-    <div class="machine-caption"><strong>${esc(machineInfo)}</strong></div>${equipment?.notes?`<div class="machine-notes">${esc(equipment.notes)}</div>`:""}${otherGyms.length?`<details class="other-branches"><summary>Other branches (${otherGyms.length})</summary>${otherGyms.map(value=>`<div>${esc(value)}</div>`).join("")}</details>`:""}
+    <div class="machine-caption"><strong>${esc(machineInfo)}</strong></div>${equipment?.notes?`<div class="machine-notes">${esc(equipment.notes)}</div>`:""}${allHistory}
     <div class="set-table"><div class="set-head"><span>Set</span><span>kg</span><span>Reps</span><span>lb</span></div>
     ${entry.sets.map((set,i)=>`<div class="set-line ${isLoggedSet(set)?'complete':''}" data-set-row="${i}"><span class="set-n">${i+1}</span><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} kilograms" placeholder="kg" data-set-input="weight" data-unit="kg" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(set.weight,unit,'kg'))}"><div class="reps-stepper"><input type="number" inputmode="numeric" min="0" max="99" step="1" aria-label="${esc(ex.name)} set ${i+1} repetitions" placeholder="${ex.optional?'Reps':ex.max}" data-set-input="reps" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(set.reps)}"><div class="reps-arrows"><button type="button" data-action="stepReps" data-dir="1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Increase repetitions for ${esc(ex.name)} set ${i+1}">▲</button><button type="button" data-action="stepReps" data-dir="-1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Decrease repetitions for ${esc(ex.name)} set ${i+1}">▼</button></div></div><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} pounds" placeholder="lb" data-set-input="weight" data-unit="lb" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(set.weight,unit,'lb'))}"></div>`).join('')}</div>
     <div class="ex-footer"><span class="prior">${prev?`Last: ${prev.sets.map(s=>s.reps?`${displayWeight(s.weightKg,equipment)} × ${s.reps}`:'').filter(Boolean).join(', ')}`:'New equipment history'}</span>${ready?'<span class="ready">↑ First set reached rep target</span>':''}</div>
