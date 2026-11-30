@@ -300,7 +300,7 @@
         render();
       }
     } catch(e) { setMessage(errorString(e)); }
-    finally {const button=document.querySelector('#cloudLoginForm button[type=submit]');if(button)button.disabled=false;setStatus();}
+    finally {const button=document.querySelector('#cloudLoginForm button[type=submit]');if(button)button.disabled=false;if(auth)setStatus();}
   }
   function setMessage(message) {
     const box=document.querySelector('#cloudMsg');
