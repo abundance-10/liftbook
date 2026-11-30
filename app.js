@@ -215,7 +215,9 @@ for(let i=0;i<entry.sets.length;i++){
     changed=true;
   }
   if(set.baselineWeight===undefined){
-    set.baselineWeight=suggested[i]?.weight??'';
+    set.baselineWeight=set.weightEdited===true
+      ? (suggested[i]?.weight??'')
+      : (set.weight??suggested[i]?.weight??'');
     changed=true;
   }
   if(set.baselineReps===undefined){
