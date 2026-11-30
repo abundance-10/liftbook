@@ -742,3 +742,20 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
   outline:2px solid #8bc7ff;
   outline-offset:2px;
 }
+
+/* Weight arrows move by 0.25; keep both fields legible. */
+.workout-page .weight-stepper{
+  grid-template-columns:minmax(0,1fr) 22px;
+  gap:3px;
+}
+.workout-page .weight-stepper input{
+  text-align:left;
+  font-size:12px;
+  padding:5px 3px 5px 6px;
+  font-variant-numeric:tabular-nums;
+}
+.workout-page .weight-arrows button{font-size:9px}
+@media(max-width:390px){
+  .workout-page .weight-stepper{grid-template-columns:minmax(0,1fr) 19px;gap:2px}
+  .workout-page .weight-stepper input{font-size:11px;padding:4px 2px 4px 3px}
+}
