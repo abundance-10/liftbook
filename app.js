@@ -171,7 +171,7 @@ function allBranchesExerciseCard(ex,idx) {
   </article>`;
 }
 function renderWorkoutResults() {
-  const matched=EXERCISES.map((ex,idx)=>({ex,idx})).filter(item=>item.ex.day===db.day && workoutMatches(item.ex,workoutSearch));
+  const matched=EXERCISES.filter(ex=>ex.day===db.day).map((ex,idx)=>({ex,idx})).filter(item=>workoutMatches(item.ex,workoutSearch));
   if(!matched.length)return '<div class="empty"><strong>No matching exercises or machines</strong>Try another search term.</div>';
   return matched.map(({ex,idx})=>allBranches?allBranchesExerciseCard(ex,idx):exerciseCard(ex,idx)).join('');
 }
