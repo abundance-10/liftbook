@@ -99,7 +99,7 @@ function lastMatchingMachineLog(exId,equipId){
 }
 function draftKey(){return db.currentGymId + '|' + db.day;}
 function getDraft(){const key=draftKey();if(!db.drafts[key]) db.drafts[key]={createdAt:new Date().toISOString(),entries:{}};return db.drafts[key];}
-function preparedSets(ex,equipId){const previous=lastLog(ex.id,equipId);const unit=equipmentUnit(db.equipment.find(eq=>eq.id===equipId));return Array.from({length:ex.sets},(_,i)=>({weight:previous?.sets?.[i]?.weightKg==null?'':fromKg(previous.sets[i].weightKg,unit),reps:''}));}
+function preparedSets(ex,equipId){const previous=lastMatchingMachineLog(ex.id,equipId);const unit=equipmentUnit(db.equipment.find(eq=>eq.id===equipId));return Array.from({length:ex.sets},(_,i)=>({weight:previous?.sets?.[i]?.weightKg==null?'':fromKg(previous.sets[i].weightKg,unit),reps:''}));}
 function getDraftEntry(ex){const d=getDraft();const equipments=ensureEquip(ex);let entry=d.entries[ex.id];if(!entry || !equipments.some(x=>x.id===entry.equipId)) {
   entry={equipId:equipments[0].id,sets:preparedSets(ex,equipments[0].id)};d.entries[ex.id]=entry;saveDB();
 }
@@ -126,11 +126,11 @@ function exerciseCard(ex,idx){
   const machines=getEquipList(ex.id);
   const equipment=db.equipment.find(m=>m.id===entry.equipId);
   const unit=equipmentUnit(equipment);
-  const prev=lastLog(ex.id,entry.equipId);
+  const prev=lastMatchingMachineLog(ex.id,entry.equipId);
   const prevFirst=prev?.sets?.[0];
   const ready=!ex.optional && prevFirst && prevFirst.reps >= ex.max && ex.max>0;
   const logged=entry.sets.filter(s=>Number(s.reps)>0).length;
-  const machineInfo=prev ? `Last on this machine · Day ${prev.sessionDay} · ${prettyDate(prev.sessionDate)} · ${prev.sets.map(set=>set.reps?`${displayWeight(set.weightKg,equipment)} × ${set.reps}`:'').filter(Boolean).join(' / ')}` : 'No history for this gym / machine yet';
+  const machineInfo=prev ? `${prev.isMatch?'Matching '+prev.sourceGym+' machine':'Last on this machine'} · Day ${prev.sessionDay} · ${prettyDate(prev.sessionDate)} · ${prev.sets.map(set=>set.reps?`${displayWeight(set.weightKg,equipment)} × ${set.reps}`:'').filter(Boolean).join(' / ')}` : 'No history for this gym / machine yet';
   const otherGyms=otherBranchHistory(ex.id);
   const options=machines.map(m=>`<option value="${esc(m.id)}" ${m.id===entry.equipId?'selected':''}>${esc(m.name)}</option>`).join('');
   return `<article class="exercise-card ${logged===ex.sets?'done':''}" data-ex-card="${esc(ex.id)}">
@@ -138,7 +138,7 @@ function exerciseCard(ex,idx){
     <div class="ex-fields"><div><label for="equipment-${esc(ex.id)}" class="label">${ex.kind==='Machine'||ex.kind==='Cable'?'Machine / station':'Equipment'}</label><select class="equip-select" data-equip="${esc(ex.id)}" id="equipment-${esc(ex.id)}">${options}</select></div><button class="btn small" data-action="addMachine" data-exid="${esc(ex.id)}">+ New</button></div>
     <div class="machine-caption"><strong>${esc(machineInfo)}</strong></div>${equipment?.notes?`<div class="machine-notes">${esc(equipment.notes)}</div>`:""}${otherGyms.length?`<div class="other-branches"><strong>Other branches (machines may differ)</strong>${otherGyms.map(value=>`<div>${esc(value)}</div>`).join("")}</div>`:""}
     <div class="set-table"><div class="set-head"><span>Set</span><span>kg</span><span>lb</span><span>Reps</span></div>
-    ${entry.sets.map((s,i)=>`<div class="set-line ${+s.reps>0?'complete':''}" data-set-row="${i}"><span class="set-n">${i+1}</span><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} kilograms" placeholder="kg" data-set-input="weight" data-unit="kg" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(s.weight,unit,'kg'))}"><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} pounds" placeholder="lb" data-set-input="weight" data-unit="lb" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(s.weight,unit,'lb'))}"><input type="number" inputmode="numeric" min="0" max="99" step="1" aria-label="${esc(ex.name)} set ${i+1} repetitions" placeholder="—" data-set-input="reps" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(s.reps)}"></div>`).join('')}</div>
+    ${entry.sets.map((s,i)=>`<div class="set-line ${+s.reps>0?'complete':''}" data-set-row="${i}"><span class="set-n">${i+1}</span><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} kilograms" placeholder="kg" data-set-input="weight" data-unit="kg" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(s.weight,unit,'kg'))}"><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} pounds" placeholder="lb" data-set-input="weight" data-unit="lb" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(s.weight,unit,'lb'))}"><input type="number" inputmode="numeric" min="0" max="99" step="1" aria-label="${esc(ex.name)} set ${i+1} repetitions" placeholder="${esc(prev?.sets?.[i]?.reps || "—")}" title="Previous reps are hints. Enter reps after this set." data-set-input="reps" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(s.reps)}"></div>`).join('')}</div>
     <div class="ex-footer"><span class="prior">${prev?`Last: ${prev.sets.map(s=>s.reps?`${displayWeight(s.weightKg,equipment)} × ${s.reps}`:'').filter(Boolean).join(', ')}`:'New equipment history'}</span>${ready?'<span class="ready">↑ First set reached rep target</span>':''}</div>
   </article>`;
 }
