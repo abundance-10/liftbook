@@ -843,3 +843,52 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
 .workout-page .set-line.weight-status-yellow .weight-stepper input{border-color:#f2c65a;background:#473713;color:#fff0ae}
 .workout-page .set-line.weight-status-green .weight-stepper input{border-color:#5ac59b;background:#143f30;color:#c7ffe5}
 #machineNameSuggestionsSelect{width:100%;margin-bottom:9px}
+
+/* Progress is relative to the preceding matching workout. */
+.workout-page .weight-benchmark{
+  display:grid;
+  gap:5px;
+  background:transparent;
+  border-color:#45617f;
+  padding:6px;
+}
+.workout-page .weight-trend-row{
+  display:block;
+  padding:6px 8px;
+  border:1px solid #48617b;
+  border-radius:7px;
+  color:#c0d0e2;
+  background:#172b43;
+}
+.workout-page .weight-trend-row.weight-status-green,
+.weight-trend-badge.weight-status-green{
+  border-color:#499b72;background:#17392d;color:#b8f3d3;
+}
+.workout-page .weight-trend-row.weight-status-red,
+.weight-trend-badge.weight-status-red{
+  border-color:#b35b67;background:#40232d;color:#ffd5dd;
+}
+.workout-page .weight-trend-row.weight-status-yellow,
+.weight-trend-badge.weight-status-yellow{
+  border-color:#caa44e;background:#403718;color:#fff0b3;
+}
+.weight-trend-badge{
+  display:inline-block;
+  padding:4px 7px;
+  margin:5px 0;
+  border:1px solid #4d6986;
+  border-radius:7px;
+  color:#b9d0e7;
+  background:#152a42;
+  font-size:11px;
+  line-height:1.3;
+  font-weight:750;
+}
+.history-ex .weight-trend-badge{display:table;max-width:100%}
+.exercise-history-row .weight-trend-badge{display:table;max-width:100%}
+.history-trend-summary{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:10px;font-weight:750}
+.history-trend-summary>span{display:inline-block;border-radius:5px;padding:2px 5px}
+.history-trend-summary .weight-status-green{background:#153b2d;color:#abf3cf}
+.history-trend-summary .weight-status-red{background:#452532;color:#ffc3cf}
+.history-trend-summary .weight-status-yellow{background:#463b22;color:#ffe5a3}
+.history-record-count{background:#223750;color:#b9d9fa}
