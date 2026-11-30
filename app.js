@@ -198,15 +198,35 @@ function viewHistory(){
  ${filtered.length?filtered.map(s=>`<details class="history-item"><summary><div class="row between"><div><strong>Day ${s.day} · ${prettyDate(s.date)}</strong><div class="muted tiny">${s.logs.length} exercises · ${s.logs.reduce((n,x)=>n+x.sets.length,0)} sets</div></div><span class="tag">View</span></div></summary><div class="history-detail">${s.logs.map(log=>{const ex=getEx(log.exId);const machine=db.equipment.find(m=>m.id===log.equipId);return `<div class="history-ex"><strong>${esc(ex?.name||log.exId)}</strong><div>${esc(machine?.name||'Equipment')} · ${log.sets.map((set,i)=>`Set ${i+1}: ${displayWeight(set.weightKg,machine)} × ${set.reps}${set.rir!=null && set.rir!==''?` · ${esc(set.rir)} RIR`:''}`).join(' | ')}</div></div>`;}).join('')}<div class="card-actions"><button class="btn small danger" data-action="deleteSession" data-session="${esc(s.id)}">Delete this workout</button></div></div></details>`).join(''):'<div class="empty"><strong>No workouts here yet</strong>Save a workout to start tracking this branch.</div>'}
  <p class="note">Switch branches to inspect separate workout histories.</p>`;
 }
+
+function renderEquipmentResults() {
+  const term=machineSearch.trim().toLowerCase();
+  const filtered=db.equipment.filter(eq=>
+    (allBranches || eq.gymId===db.currentGymId) && !eq.archived
+    && (`${getEx(eq.exerciseId)?.name||''} ${eq.name} ${eq.notes||''} ${db.gyms.find(g=>g.id===eq.gymId)?.name||''}`).toLowerCase().includes(term)
+  );
+  const groupKeys=[...new Set(filtered.map(eq=>allBranches?eq.gymId+'|'+eq.exerciseId:eq.exerciseId))];
+  if(!groupKeys.length)return '<div class="empty"><strong>No matching equipment</strong>Try another search, or add equipment under a branch.</div>';
+  return groupKeys.map(group=>{
+    const first=filtered.find(eq=>(allBranches?eq.gymId+'|'+eq.exerciseId:eq.exerciseId)===group);
+    const groupEquipment=filtered.filter(eq=>(allBranches?eq.gymId+'|'+eq.exerciseId:eq.exerciseId)===group);
+    const branch=db.gyms.find(g=>g.id===first.gymId)?.name||'Unknown branch';
+    const heading=allBranches?branch+' · '+(getEx(first.exerciseId)?.name||first.exerciseId):(getEx(first.exerciseId)?.name||first.exerciseId);
+    return `<div class="panel"><h3>${esc(heading)}</h3>${groupEquipment.map(eq=>{
+      const last=lastLog(eq.exerciseId,eq.id);
+      const details=last?last.sets.filter(set=>set.reps).map(set=>`${displayWeight(set.weightKg,eq)} × ${set.reps}`).join(', '):'No logs yet';
+      return `<div class="eq-item"><div class="row between"><div class="grow"><strong>${esc(eq.name)}</strong><div class="description">${eq.notes?esc(eq.notes):'No machine settings saved'}</div><div class="tiny muted">Last: ${esc(details)}</div></div><button class="btn small" data-action="editMachine" data-eqid="${esc(eq.id)}">Edit</button></div></div>`;
+    }).join('')}</div>`;
+  }).join('');
+}
 function viewEquipment(){
-  const filtered=db.equipment.filter(eq=>eq.gymId===db.currentGymId && !eq.archived && (`${getEx(eq.exerciseId)?.name||''} ${eq.name} ${eq.notes}`).toLowerCase().includes(machineSearch));
-  const groups=[...new Set(filtered.map(eq=>eq.exerciseId))];
   return `<div class="hero"><div><span class="kicker">Equipment profiles</span><h1>Every machine counts.</h1><p class="subtitle">Keep different resistance systems separate.</p></div></div>${gymSwitch()}
-  <div class="panel"><h2>Gym branches</h2>${db.gyms.map(g=>`<div class="settings-row"><div><strong>${esc(g.name)}</strong><small>${db.sessions.filter(s=>s.gymId===g.id).length} saved workouts</small></div><button class="btn small" data-action="renameGym" data-gymid="${esc(g.id)}">Rename</button></div>`).join('')}<div class="card-actions"><button class="btn" data-action="addGym">+ Add branch</button></div></div>
-  <div class="section-bar"><h2>Machines at ${esc(gym().name)}</h2><button class="btn small primary" data-action="addMachine">+ Add equipment</button></div>
-  <input class="text-input" id="machineSearch" type="search" placeholder="Search exercise or machine" value="${esc(machineSearch)}">
-  ${filtered.length?groups.map(exId=>`<div class="panel"><h3>${esc(getEx(exId)?.name||exId)}</h3>${filtered.filter(eq=>eq.exerciseId===exId).map(eq=>{const last=lastLog(exId,eq.id);return `<div class="eq-item"><div class="row between"><div class="grow"><strong>${esc(eq.name)}</strong><div class="description">${eq.notes?esc(eq.notes):'No machine settings saved'}</div><div class="tiny muted">${last?`Last: ${last.sets.map(x=>x.reps?`${displayWeight(x.weightKg,eq)} × ${x.reps}`:'').filter(Boolean).join(', ')}`:'No logs yet'}</div></div><button class="btn small" data-action="editMachine" data-eqid="${esc(eq.id)}">Edit</button></div></div>`;}).join('')}</div>`).join(''):'<div class="empty"><strong>No matching equipment</strong>Add a machine from here or within Workout.</div>'}
-  <p class="note">Use the same specific name across branches to reuse previous loads. Reps appear as hints.</p>`;
+   <div class="panel"><h2>Gym branches</h2>${db.gyms.map(g=>`<div class="settings-row"><div><strong>${esc(g.name)}</strong><small>${db.sessions.filter(s=>s.gymId===g.id).length} saved workouts</small></div><button class="btn small" data-action="renameGym" data-gymid="${esc(g.id)}">Rename</button></div>`).join('')}<div class="card-actions"><button class="btn" data-action="addGym">+ Add branch</button></div></div>
+   <div class="section-bar"><h2>${allBranches?'Machines across all branches':'Machines at '+esc(gym().name)}</h2>${allBranches?'':`<button class="btn small primary" data-action="addMachine">+ Add equipment</button>`}</div>
+   <input class="text-input" id="machineSearch" type="search" autocomplete="off" aria-label="Search exercises or machines" placeholder="Search exercise or machine" value="${esc(machineSearch)}">
+   ${allBranches?'<p class="all-branch-notice">Select a specific branch to add equipment.</p>':''}
+   <div id="equipmentResults">${renderEquipmentResults()}</div>
+   <p class="note">Use the same specific machine name across branches to reuse previous loads. Reps appear as hints.</p>`;
 }
 function viewSettings(){
   return `<div class="hero"><div><span class="kicker">Preferences & backup</span><h1>Keep control.</h1><p class="subtitle">Workout records remain locally available with optional cloud sync.</p></div></div>
