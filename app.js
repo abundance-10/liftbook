@@ -221,7 +221,7 @@ function exerciseHistory(exId){
 function exerciseHistoryMarkup(exId){
   const history=exerciseHistory(exId);
   if(!history.length)return '';
-  return `<details class="other-branches exercise-history"><summary>All workout history (${history.length}) · Every gym</summary>
+  return `<details class="other-branches exercise-history"><summary>History</summary>
     ${history.map(({session,log,equipment,branch})=>`<div class="exercise-history-row">
       <strong>${esc(branch?.name||'Unknown gym')} · ${esc(prettyDate(session.date))} · Day ${session.day}</strong>
       <span class="exercise-history-machine">${esc(equipment?.name||'Equipment')}</span>
