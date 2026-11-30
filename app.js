@@ -181,19 +181,27 @@ function sharedMachineOptions(exId,gymId=db.currentGymId){
   });
 }
 function lastMatchingMachineLog(exId,equipId){
-  const selected=db.equipment.find(e=>e.id===equipId);
+  const selected=db.equipment.find(e=>e.id===equipId && e.exerciseId===exId);
   if(!selected)return null;
   const own=lastLog(exId,equipId);
   let best=own ? {...own,isMatch:false,source:selected} : null;
   const name=normalizeMachine(selected.name);
+  if(!name)return best;
+  const defaultMachine=name==='default machine'||name==='default equipment';
   const standard=sameStandardEquipment(name,exId);
-  if(!name||(genericMachines.has(name)&&!standard))return best;
+  // Default machines share history only within their own gym and exercise.
+  // Named machines share history only when the entire machine name matches.
+  // Keep existing Bar/Dumbbell matching behavior for standard equipment.
+  if(genericMachines.has(name)&&!defaultMachine&&!standard)return best;
   for(const candidate of db.equipment){
-    if(candidate.id===equipId||candidate.exerciseId!==exId||(!standard&&candidate.gymId===selected.gymId))continue;
+    if(candidate.id===equipId||candidate.exerciseId!==exId)continue;
+    if(defaultMachine&&candidate.gymId!==selected.gymId)continue;
     const candidateName=normalizeMachine(candidate.name);
     if(standard?!sameStandardEquipment(candidateName,exId):candidateName!==name)continue;
     const previous=lastLog(exId,candidate.id);
-    if(previous&&(!best||newerLog(previous,best)))best={...previous,isMatch:true,source:candidate,sourceGym:db.gyms.find(g=>g.id===candidate.gymId)?.name||'Other branch'};
+    if(previous&&(!best||newerLog(previous,best))){
+      best={...previous,isMatch:true,source:candidate,sourceGym:db.gyms.find(g=>g.id===candidate.gymId)?.name||'Other branch'};
+    }
   }
   return best;
 }
@@ -256,13 +264,8 @@ function getDraftEntry(ex){const d=getDraft();const equipments=ensureEquip(ex);l
 const preferred=equipments.find(eq=>!genericMachines.has(normalizeMachine(eq.name)))||equipments.find(eq=>sameStandardEquipment(eq.name,ex.id))||equipments[0];
 if(!entry || !equipments.some(x=>x.id===entry.equipId)) {
   entry={equipId:preferred.id,sets:preparedSets(ex,preferred.id)};d.entries[ex.id]=entry;saveDB();
-}else{
-  const selected=equipments.find(eq=>eq.id===entry.equipId);
-  const manuallyEdited=entry.sets?.some(set=>set.weightEdited===true||set.repsEdited===true||set.done===true);
-  if(!entry.equipmentManuallySelected&&genericMachines.has(normalizeMachine(selected?.name))&&preferred.id!==selected.id&&!manuallyEdited){
-    entry.equipId=preferred.id;entry.sets=preparedSets(ex,preferred.id);saveDB();
-  }
 }
+// Keep the selected Default machine instead of silently switching profiles.
 let changed=false;
 const suggested=preparedSets(ex,entry.equipId);
 for(let i=0;i<entry.sets.length;i++){
