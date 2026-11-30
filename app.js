@@ -124,6 +124,25 @@ const sameStandardEquipment=(name,exId)=>{
   const normalized=normalizeMachine(name);
   return normalized===normalizeMachine(expected)||oldStandardNames.has(normalized);
 };
+function branchesUsingNamedMachine(exId,name){
+  const normalized=normalizeMachine(name);
+  if(!normalized||genericMachines.has(normalized))return [];
+  const related=db.equipment.filter(eq=>
+    eq.exerciseId===exId&&normalizeMachine(eq.name)===normalized
+  );
+  const ids=new Set(related.filter(eq=>!eq.archived).map(eq=>eq.gymId));
+  const relatedIds=new Set(related.map(eq=>eq.id));
+  for(const session of db.sessions){
+    if(session.logs?.some(log=>log.exId===exId&&relatedIds.has(log.equipId)))
+      ids.add(session.gymId);
+  }
+  return db.gyms.filter(gym=>ids.has(gym.id))
+    .map(gym=>gym.name).sort((a,b)=>a.localeCompare(b));
+}
+function machineDropdownLabel(equipment,shared=false){
+  const branches=branchesUsingNamedMachine(equipment.exerciseId,equipment.name);
+  return equipment.name+(branches.length>(shared?0:1)?' · '+branches.join(', '):'');
+}
 function sharedMachineOptions(exId,gymId=db.currentGymId){
   const seen=new Set(getEquipList(exId,gymId).map(eq=>normalizeMachine(eq.name)));
   const candidates=db.equipment.filter(eq=>
@@ -312,9 +331,9 @@ function exerciseCard(ex,idx){
   const machineInfo=prev ? `${prev.isMatch?'Matching '+prev.sourceGym+' machine':'Last on this machine'} · Day ${prev.sessionDay} · ${prettyDate(prev.sessionDate)} · ${prev.sets.map(set=>set.reps?`${displayWeight(set.weightKg,equipment)} × ${set.reps}`:'').filter(Boolean).join(' / ')}` : 'No history for this gym / machine yet';
   const allHistory=exerciseHistoryMarkup(ex.id);
   const shared=sharedMachineOptions(ex.id);
-  const ownOptions=machines.map(m=>`<option value="${esc(m.id)}" ${m.id===entry.equipId?'selected':''}>${esc(m.name)}</option>`).join('');
+  const ownOptions=machines.map(m=>`<option value="${esc(m.id)}" ${m.id===entry.equipId?'selected':''}>${esc(machineDropdownLabel(m))}</option>`).join('');
   const options=shared.length
-    ? `<optgroup label="This branch">${ownOptions}</optgroup><optgroup label="Shared from other branches">${shared.map(eq=>`<option value="shared:${esc(eq.id)}">${esc(eq.name)} · ${esc(db.gyms.find(g=>g.id===eq.gymId)?.name||'Other branch')}</option>`).join('')}</optgroup>`
+    ? `<optgroup label="This branch">${ownOptions}</optgroup><optgroup label="Shared from other branches">${shared.map(eq=>`<option value="shared:${esc(eq.id)}">${esc(machineDropdownLabel(eq,true))}</option>`).join('')}</optgroup>`
     : ownOptions;
   return `<article class="exercise-card" data-ex-card="${esc(ex.id)}">
     <div class="ex-title-row"><span class="ex-num">${ex.optional?'+':String(idx+1).padStart(2,'0')}</span><div class="grow"><div class="exercise-title">${esc(ex.name)}</div><div class="exercise-meta">${ex.optional?'1 OPTIONAL SET · MAX CLEAN REPS':`${ex.sets} SETS · ${ex.min}–${ex.max} REPS`} · ${ex.rir} RIR · ${timestr(ex.rest)}</div></div></div>
