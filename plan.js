@@ -189,30 +189,31 @@
       function finish(){streams.push(commands.join('\n')+'\n');}
       return {rect,line,text,multiline,finish};
     }
-    function heading(p,title,sub,pageNum){
+    function heading(p,title,intro,pageNum){
       p.rect(0,0,W,H,COLORS.bg);
       p.rect(27,765,541,61,COLORS.navy);
       p.rect(27,765,4,61,COLORS.accent);
-      p.text(40,799,title,16,true,COLORS.text);
-      if(sub)p.text(40,782,sub,8,false,COLORS.soft);
-      p.text(490,800,'v'+VERSION,8,true,COLORS.accent);
+      p.text(40,804,DOC_HEADER,8.0,true,COLORS.soft);
+      p.text(40,783,title,16,true,COLORS.text);
+      if(intro)p.text(40,770,intro,7.4,false,COLORS.muted);
       p.line(28,39,567,39,COLORS.line);
-      p.text(29,25,'LIFTBOOK  |  VERSION '+VERSION,7,false,COLORS.muted);
-      p.text(514,25,'PAGE '+pageNum+' / 2',7,false,COLORS.muted);
+      p.text(29,25,DOC_HEADER,7,false,COLORS.muted);
+      p.text(509,25,'Page '+pageNum+' of 2',7,false,COLORS.muted);
     }
     {
       const p=page(), d=days(),colW=173;
-      heading(p,'WORKOUT PLAN','',1);
+      heading(p,PAGE_ONE_TITLE,'',1);
       PROFILE.forEach(function(row,i){
         const x=27+i*182;
         p.rect(x,706,colW,47,COLORS.panel);
-        p.text(x+9,735,row[0].toUpperCase(),6.6,true,COLORS.soft);
+        p.text(x+9,735,row[0],6.6,true,COLORS.soft);
         p.text(x+9,716,row[1],11,true,COLORS.text);
       });
       d.forEach(function(group,col){
         const x=27+col*182;
         p.rect(x,660,colW,34,COLORS.panel2);
         p.text(x+10,672,'DAY '+group.day,11.5,true,COLORS.text);
+        p.text(x+119,672,group.sets+' sets',6.5,false,COLORS.soft);
         group.exercises.forEach(function(ex,i){
           const top=655-i*47;
           p.rect(x,top-43,colW,44,COLORS.panel);
@@ -220,11 +221,11 @@
           p.multiline(x+8,top-10,exerciseName(ex),7.4,COLORS.text,157,2,true,8.3);
           p.text(x+8,top-32,dose(ex),6.5,true,COLORS.accent);
           p.text(x+8,top-40,ex.rir+' RIR',6.3,false,COLORS.muted);
-          if(ex.rest)p.text(x+130,top-40,formatRest(ex.rest),6.0,false,COLORS.muted);
+          p.text(x+111,top-40,ex.rest?'Rest: '+formatRest(ex.rest):'Optional challenge',5.4,false,COLORS.muted);
         });
       });
       p.rect(27,158,541,86,COLORS.panel);
-      p.text(39,226,'KEY EXECUTION & PROGRESSION RULES',9.5,true,COLORS.text);
+      p.text(39,226,'Key Execution & Progression Rules',9.5,true,COLORS.text);
       p.line(39,220,555,220,COLORS.line);
       RULES.forEach(function(row,i){
         const x=i===0?39:324;
@@ -233,28 +234,28 @@
         else p.multiline(x,190,row[1],6.9,COLORS.muted,264,4,false,10);
       });
       p.rect(27,75,541,72,COLORS.panel2);
-      p.text(39,128,'WEEKLY SESSION VOLUME',9.5,true,COLORS.text);
-      p.text(39,111,d.map(function(x){return 'DAY '+x.day+': '+x.sets+' SETS';}).join('    |    '),8.2,true,COLORS.accent);
-      p.text(39,91,'44 working sets  |  +1 optional pull-up set',8,false,COLORS.text);
+      p.text(39,128,'Weekly Session Volume',9.5,true,COLORS.text);
+      p.text(39,111,d.map(function(x){return 'Day '+x.day+': '+x.sets+' sets';}).join('    |    ')+'    |    Weekly total: 44 sets',7.6,true,COLORS.accent);
+      p.text(39,91,VOLUME_NOTE,8,false,COLORS.text);
       p.finish();
     }
     {
       const p=page();
-      heading(p,'WEEKLY MUSCLE COVERAGE','Direct working sets, shared stimulus and accessory muscle coverage',2);
+      heading(p,PAGE_TWO_TITLE,MUSCLE_INTRO,2);
       days().forEach(function(group,i){
         const x=27+i*137;
         p.rect(x,706,130,47,COLORS.panel);
-        p.text(x+9,735,'DAY '+group.day,7.2,true,COLORS.soft);
+        p.text(x+9,735,'Day '+group.day,7.2,true,COLORS.soft);
         p.text(x+9,718,group.sets+' sets',11,true,COLORS.accent);
       });
       p.rect(438,706,130,47,COLORS.panel);
-      p.text(448,735,'WEEKLY TOTAL',7.2,true,COLORS.soft);
+      p.text(448,735,'Weekly total',7.2,true,COLORS.soft);
       p.text(448,718,'44 sets',11,true,COLORS.accent);
       function column(x,title,rows,rowH){
-        p.text(x,684,title.toUpperCase(),9.2,true,COLORS.accent);
+        p.text(x,684,title,9.2,true,COLORS.accent);
         p.line(x,678,x+258,678,COLORS.line);
-        p.text(x+7,664,'MUSCLE AREA',6.5,true,COLORS.soft);
-        p.text(x+180,664,'WEEKLY EXPOSURE',5.95,true,COLORS.soft);
+        p.text(x+7,664,'Muscle Area',6.5,true,COLORS.soft);
+        p.text(x+180,664,'Weekly Exposure',5.95,true,COLORS.soft);
         rows.forEach(function(row,i){
           const top=651-i*rowH;
           p.rect(x,top-rowH+2,258,rowH-1,i%2===0?COLORS.panel:COLORS.bg);
@@ -266,9 +267,9 @@
       column(27,'Primary Muscle Areas',PRIMARY,31.1);
       column(307,'Additional Areas & Details',ADDITIONAL,26.9);
       p.rect(27,57,541,76,COLORS.panel2);
-      p.text(39,117,'HOW TO READ THE MUSCLE DOSES',8.8,true,COLORS.text);
+      p.text(39,117,'How to Read the Muscle Doses',8.8,true,COLORS.text);
       GUIDE.forEach(function(s,i){p.text(39,103-i*9,s,6.75,false,COLORS.muted);});
-      p.text(39,61,'44 weekly working sets during cutting; monitor strength and recovery.',7,true,COLORS.accent);
+      p.text(39,61,COVERAGE_NOTE,7,true,COLORS.accent);
       p.finish();
     }
     const objects=[];
