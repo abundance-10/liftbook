@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0d172b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Liftbook">
+  <meta name="description" content="Private workout log with separate weight histories for each gym and machine.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Liftbook · Workout Log</title>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brandline">
+        <div class="brandmark" aria-hidden="true">L<span>•</span></div>
+        <div><strong class="brandname">LIFTBOOK</strong><div class="brand-sub">YOUR TRAINING LOG</div></div>
+      </div>
+      <button id="helpBtn" class="icon-button" title="How it works" aria-label="Help"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 9a2.6 2.6 0 1 1 4.8 1.4c-.8 1.1-2.2 1.4-2.2 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1" fill="currentColor"/></svg></button>
+    </header>
+    <main id="view" aria-live="polite"></main>
+    <nav class="tabbar" id="tabbar" aria-label="Main navigation">
+      <button type="button" data-tab="workout" class="tab active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6M8 6v12M16 6v12M19 9v6M8 12h8"/></svg><span>Workout</span></button>
+      <button type="button" data-tab="history" class="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg><span>History</span></button>
+      <button type="button" data-tab="equipment" class="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M7.5 10h9M7.5 14h5"/></svg><span>Machines</span></button>
+      <button type="button" data-tab="settings" class="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg><span>More</span></button>
+    </nav>
+  </div>
+  <div id="modalRoot"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <input id="importFile" type="file" accept="application/json,.json" hidden>
+  <script src="./app.js" defer></script>
+</body>
+</html>
