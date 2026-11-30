@@ -42,6 +42,21 @@ on a second device. For simultaneous offline edits, the last uploaded
 version of an individual record may override an earlier version.
 Each device's default unit and selected day stay device-local.
 
+## Recover a forgotten Cloud Sync password
+
+In **More → Cloud Sync**, select **Forgot password?** when signed out,
+or **Reset password** when signed in. Enter the Liftbook account email.
+Supabase sends a recovery link. Open it to return to Liftbook,
+enter and confirm a new password, then sign in normally.
+
+The recovery link uses the app's configured Site URL:
+`https://abundance-10.github.io/liftbook/`.
+Configure this exact URL under Supabase Authentication > URL Configuration.
+
+Recovery does not erase locally stored workouts or cloud records.
+For security, tokens are removed from the browser URL and remain in
+memory only during the reset. Never share recovery links.
+
 ## Native Workout Plan and matching PDF
 
 Version 28 is displayed in the fifth bottom tab, **Workout Plan**.
