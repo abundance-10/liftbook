@@ -332,3 +332,136 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
 @media(max-width:440px){
   .lp-muscle-columns{padding:9px 13px;font-size:9px}
 }
+
+/* Two-page Liftbook Training Program, aligned with the PDF. */
+.lp-page{max-width:780px;margin:auto;color:#eff6ff}
+.lp-actions{display:flex;justify-content:flex-end;margin:0 0 12px}
+.lp-actions .lp-download{text-decoration:none;min-height:39px}
+.lp-sheet{
+  background:#0b1423;
+  border:1px solid #34506c;
+  border-radius:13px;
+  overflow:hidden;
+  box-shadow:0 5px 20px rgba(2,8,18,.19);
+  margin:0 0 24px;
+}
+.lp-doc-header{
+  background:#111e30;
+  border-left:4px solid #65b9fb;
+  margin:14px 14px 0;
+  padding:17px 18px 15px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-height:88px;
+}
+.lp-doc-kicker{
+  font-size:10px;
+  line-height:1.3;
+  font-weight:800;
+  letter-spacing:1px;
+  color:#a8caec;
+}
+.lp-doc-header h1{
+  color:#eff6ff;
+  font-size:25px;
+  line-height:1.12;
+  letter-spacing:-.5px;
+  margin:9px 0 0;
+}
+.lp-doc-header p{
+  color:#b1c4da;
+  font-size:11px;
+  margin:6px 0 0;
+}
+.lp-sheet-content{padding:12px 14px 6px}
+.lp-sheet-content .lp-profile{margin:0 0 13px}
+.lp-sheet-content .lp-profile-cell{
+  background:#16263d;
+  border-color:#34506c;
+  border-radius:5px;
+}
+.lp-sheet-content .lp-profile-cell span{color:#a8caec}
+.lp-sheet-content .lp-profile-cell strong{color:#eff6ff}
+.lp-sheet-content .lp-day{background:#16263d;border-color:#34506c;border-radius:5px}
+.lp-sheet-content .lp-day header{background:#203b5b}
+.lp-sheet-content .lp-day header span{color:#a8caec}
+.lp-sheet-content .lp-ex{border-top-color:#34506c;border-left:3px solid #65b9fb}
+.lp-ex-name{
+  display:block;
+  color:#eff6ff;
+  font-size:12px;
+  line-height:1.3;
+  margin-bottom:7px;
+}
+.lp-ex-dose{display:block;color:#65b9fb;font-size:11px;margin-bottom:4px}
+.lp-ex-info{
+  display:flex;
+  justify-content:space-between;
+  gap:7px;
+  color:#b1c4da;
+  font-size:10px;
+}
+.lp-ex-info span:last-child{text-align:right}
+.lp-sheet-content .lp-rules{
+  background:#16263d;
+  border-color:#34506c;
+  border-radius:5px;
+  margin:15px 0 9px;
+}
+.lp-sheet-content .lp-rules h2{border-bottom:1px solid #34506c;padding-bottom:9px}
+.lp-sheet-content .lp-rule-grid strong{color:#65b9fb}
+.lp-sheet-content .lp-rule-lines p{color:#b1c4da}
+.lp-sheet-content .lp-volume{
+  background:#203b5b;
+  border-color:#34506c;
+  border-radius:5px;
+  margin:10px 0 5px;
+}
+.lp-sheet-content .lp-volume-grid{margin:0}
+.lp-sheet-content .lp-volume-grid div{
+  background:#16263d;
+  border-radius:4px;
+}
+.lp-sheet-content .lp-volume-grid span{color:#a8caec}
+.lp-sheet-content .lp-volume-grid strong{color:#65b9fb}
+.lp-sheet-content .lp-volume p{color:#eff6ff}
+.lp-sheet-second .lp-sheet-content>.lp-volume-grid{margin:0 0 16px}
+.lp-sheet-second .lp-muscle-col{background:#16263d;border-color:#34506c}
+.lp-sheet-second .lp-muscle-col h3{background:#203b5b;color:#65b9fb}
+.lp-sheet-second .lp-muscle-columns{background:#16263d;border-color:#34506c;color:#a8caec}
+.lp-sheet-second .lp-muscle-row{border-color:#34506c}
+.lp-sheet-second .lp-muscle-row:nth-of-type(even){background:#0b1423}
+.lp-sheet-second .lp-muscle-head strong{color:#eff6ff}
+.lp-sheet-second .lp-muscle-head span{color:#65b9fb}
+.lp-sheet-second .lp-muscle-row p{color:#b1c4da}
+.lp-sheet-second .lp-guide{background:#203b5b;border-color:#34506c}
+.lp-sheet-second .lp-guide h2{color:#eff6ff}
+.lp-sheet-second .lp-guide p{color:#b1c4da}
+.lp-sheet-second .lp-guide>strong{color:#65b9fb}
+.lp-doc-footer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin:11px 14px 14px;
+  padding:12px 1px 0;
+  border-top:1px solid #34506c;
+  color:#b1c4da;
+  font-size:10px;
+  font-weight:600;
+}
+.lp-doc-footer span:last-child{white-space:nowrap}
+@media(max-width:710px){
+  .lp-doc-header{margin:9px 9px 0;padding:14px 13px;min-height:77px}
+  .lp-doc-header h1{font-size:23px}
+  .lp-sheet-content{padding:10px 9px 5px}
+  .lp-doc-footer{margin:10px 9px 11px}
+}
+@media(max-width:420px){
+  .lp-doc-kicker{font-size:8px;letter-spacing:.5px}
+  .lp-doc-header h1{font-size:21px}
+  .lp-doc-header p{font-size:10px}
+  .lp-doc-footer{font-size:8px}
+  .lp-profile-cell strong{font-size:10px}
+}
