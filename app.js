@@ -42,6 +42,7 @@ const toKg = (v, unit=db.settings.unit) => v === '' || v == null || !Number.isFi
 const fmtKg = (v, unit=db.settings.unit) => v == null ? 'BW' : `${fromKg(v,unit)} ${unit}`;
 const equipmentUnit = (eq) => eq?.unit === 'lb' ? 'lb' : eq?.unit === 'kg' ? 'kg' : db.settings.unit;
 const displayWeight = (weightKg,eq) => fmtKg(weightKg,equipmentUnit(eq));
+const inputWeight = (value,storedUnit,targetUnit) => value === '' || value == null ? '' : fromKg(toKg(value,storedUnit),targetUnit);
 const convertPreview = (value,unit) => {
   if(value === '' || value == null || !Number.isFinite(+value) || +value < 0) return unit === 'lb' ? '→ kg' : '→ lb';
   const kg=toKg(value,unit);
@@ -119,8 +120,8 @@ function exerciseCard(ex,idx){
     <div class="ex-title-row"><span class="ex-num">${ex.optional?'+':String(idx+1).padStart(2,'0')}</span><div class="grow"><div class="exercise-title">${esc(ex.name)}</div><div class="exercise-meta">${ex.optional?'1 OPTIONAL SET · MAX CLEAN REPS':`${ex.sets} SETS · ${ex.min}–${ex.max} REPS`} · ${ex.rir} RIR · ${timestr(ex.rest)}</div></div>${logged===ex.sets?'<span class="tag">Logged</span>':''}</div>
     <div class="ex-fields"><div><label for="equipment-${esc(ex.id)}" class="label">${ex.kind==='Machine'||ex.kind==='Cable'?'Machine / station':'Equipment'}</label><select class="equip-select" data-equip="${esc(ex.id)}" id="equipment-${esc(ex.id)}">${options}</select></div><button class="btn small" data-action="addMachine" data-exid="${esc(ex.id)}">+ New</button></div>
     <div class="machine-caption"><strong>${esc(machineInfo)}</strong></div>${equipment?.notes?`<div class="machine-notes">${esc(equipment.notes)}</div>`:""}${otherGyms.length?`<div class="other-branches"><strong>Other branches (machines may differ)</strong>${otherGyms.map(value=>`<div>${esc(value)}</div>`).join("")}</div>`:""}
-    <div class="set-table"><div class="set-head"><span>Set</span><span>${ex.kind==='Bodyweight'?'Added weight':'Weight'} (${unit})</span><span>Reps</span></div>
-    ${entry.sets.map((s,i)=>`<div class="set-line ${+s.reps>0?'complete':''}" data-set-row="${i}"><span class="set-n">${i+1}</span><div class="weight-cell"><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} weight" placeholder="${ex.kind==='Bodyweight'?'0':'—'}" data-set-input="weight" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(s.weight)}"><span class="unit-conversion">${convertPreview(s.weight,unit)}</span></div><input type="number" inputmode="numeric" min="0" max="99" step="1" aria-label="${esc(ex.name)} set ${i+1} repetitions" placeholder="—" data-set-input="reps" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(s.reps)}"></div>`).join('')}</div>
+    <div class="set-table"><div class="set-head"><span>Set</span><span>kg</span><span>lb</span><span>Reps</span></div>
+    ${entry.sets.map((s,i)=>`<div class="set-line ${+s.reps>0?'complete':''}" data-set-row="${i}"><span class="set-n">${i+1}</span><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} kilograms" placeholder="kg" data-set-input="weight" data-unit="kg" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(s.weight,unit,'kg'))}"><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} pounds" placeholder="lb" data-set-input="weight" data-unit="lb" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(s.weight,unit,'lb'))}"><input type="number" inputmode="numeric" min="0" max="99" step="1" aria-label="${esc(ex.name)} set ${i+1} repetitions" placeholder="—" data-set-input="reps" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(s.reps)}"></div>`).join('')}</div>
     <div class="ex-footer"><span class="prior">${prev?`Last: ${prev.sets.map(s=>s.reps?`${displayWeight(s.weightKg,equipment)} × ${s.reps}`:'').filter(Boolean).join(', ')}`:'New equipment history'}</span>${ready?'<span class="ready">↑ First set reached rep target</span>':''}</div>
   </article>`;
 }
@@ -181,7 +182,33 @@ function machineModal(exId=null, eqId=null){
   modal(`<form id="machineForm" data-edit-id="${esc(eqId||'')}"><h2>${old?'Edit equipment':'Add equipment'}</h2><p>Each machine gets its own load history.</p><label for="machineEx">Exercise</label><select id="machineEx" ${old?'disabled':''}>${UNIQUE_EXERCISES.map(x=>`<option value="${esc(x.id)}" ${x.id===ex?'selected':''}>${esc(x.name)}</option>`).join('')}</select><label for="machineName">Machine or equipment name</label><input id="machineName" required maxlength="100" placeholder="e.g. Matrix Leg Press #2" value="${esc(old?.name||'')}"><label for="machineUnit">Weight unit shown on equipment</label><select id="machineUnit"><option value="kg" ${equipmentUnit(old)==='kg'?'selected':''}>kg</option><option value="lb" ${equipmentUnit(old)==='lb'?'selected':''}>lb</option></select><label for="machineNotes">Settings / identifying notes</label><textarea id="machineNotes" maxlength="600" rows="3" placeholder="e.g. Blue machine, seat setting 4, 20 kg bar">${esc(old?.notes||'')}</textarea>${old?`<div class="row between" style="margin-top:14px"><span class="tiny muted">Archive profile to hide it from workouts.</span><button type="button" class="btn small danger" data-action="archiveMachine" data-eqid="${esc(old.id)}">Archive</button></div>`:''}${modalActions(old?'Save changes':'Add equipment')}</form>`);
 }
 function showHelp(){modal(`<h2>Install Liftbook on iPhone</h2><p>After hosting these files on an HTTPS website, open its link in Safari.</p><div class="help-step"><span class="stepnum">1</span><span>Open the hosted app in <strong>Safari</strong> on your iPhone.</span></div><div class="help-step"><span class="stepnum">2</span><span>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</span></div><div class="help-step"><span class="stepnum">3</span><span>Open <strong>Liftbook</strong> from your Home Screen. It works offline after installation.</span></div><div class="help-step"><span class="stepnum">4</span><span>Create a gym branch, then identify each machine. Your logged weights stay separate.</span></div><div class="warning">Records stay in local browser storage. Export backups regularly. Hosting is required for installation.</div><button class="btn full" data-action="closeModal">Close</button>`);}
-function updateSetInput(target){const exId=target.dataset.exid;const i=Number(target.dataset.i);const field=target.dataset.setInput;const ex=getEx(exId);if(!ex||!['weight','reps'].includes(field)||!(i>=0&&i<ex.sets))return;const entry=getDraftEntry(ex);let value=target.value;if(field==='reps'&&value!==''&&(+value<0||+value>99||!Number.isInteger(+value)))return;if(field==='weight'&&value!==''&&(+value<0||+value>100000))return;entry.sets[i][field]=value;saveDB();if(field==='weight'){const preview=target.closest('.weight-cell')?.querySelector('.unit-conversion');if(preview)preview.textContent=convertPreview(value,equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId)));}const line=target.closest('.set-line');line?.classList.toggle('complete',Number(entry.sets[i].reps)>0);const completed=completedInDraft();const total=EXERCISES.filter(x=>x.day===db.day&&!x.optional).reduce((n,x)=>n+x.sets,0);const chip=$('#completeChip');if(chip)chip.textContent=`${completed} / ${total} sets`;}
+function updateSetInput(target){
+  const exId=target.dataset.exid;
+  const i=Number(target.dataset.i);
+  const field=target.dataset.setInput;
+  const ex=getEx(exId);
+  if(!ex||!['weight','reps'].includes(field)||!(i>=0&&i<ex.sets))return;
+  const entry=getDraftEntry(ex);
+  const value=target.value;
+  if(field==='reps'&&value!==''&&(+value<0||+value>99||!Number.isInteger(+value)))return;
+  if(field==='weight'){
+    const enteredUnit=target.dataset.unit;
+    if(!['kg','lb'].includes(enteredUnit)||(value!==''&&(!Number.isFinite(+value)||+value<0||+value>100000)))return;
+    const storedUnit=equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId));
+    const kg=toKg(value,enteredUnit);
+    entry.sets[i].weight=value===''?'':fromKg(kg,storedUnit);
+    const otherUnit=enteredUnit==='kg'?'lb':'kg';
+    const other=target.closest('.set-line')?.querySelector('[data-set-input="weight"][data-unit="'+otherUnit+'"]');
+    if(other)other.value=value===''?'':fromKg(kg,otherUnit);
+  }else entry.sets[i].reps=value;
+  saveDB();
+  const line=target.closest('.set-line');
+  line?.classList.toggle('complete',Number(entry.sets[i].reps)>0);
+  const completed=completedInDraft();
+  const total=EXERCISES.filter(x=>x.day===db.day&&!x.optional).reduce((n,x)=>n+x.sets,0);
+  const chip=$('#completeChip');
+  if(chip)chip.textContent=`${completed} / ${total} sets`;
+}
 function switchEquipment(exId, equipId){const ex=getEx(exId);const machines=getEquipList(exId);if(!ex||!machines.some(x=>x.id===equipId))return;const entry=getDraftEntry(ex);if(entry.equipId===equipId)return;if(entry.sets.some(s=>Number(s.reps)>0)&&!confirm('Switching equipment clears the current entries for this exercise. Continue?')){render();return;}entry.equipId=equipId;entry.sets=preparedSets(ex,equipId);saveDB();render();}
 function saveSession(){const draft=getDraft();const logs=[];for(const ex of EXERCISES.filter(x=>x.day===db.day)){const entry=draft.entries[ex.id];if(!entry)continue;const sets=entry.sets.filter(s=>s.reps!==''&&Number.isInteger(+s.reps)&&+s.reps>0).map(s=>({weightKg:toKg(s.weight,equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId))),reps:+s.reps}));if(sets.length)logs.push({exId:ex.id,equipId:entry.equipId,sets});}
   if(!logs.length){toast('Enter reps for at least one set.');return;}
