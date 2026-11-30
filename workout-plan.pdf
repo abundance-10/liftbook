@@ -1,5 +1,5 @@
 %PDF-1.4
-%LIFTBOOK-ASCII
+%LIFTBOOK
 1 0 obj
 << /Type /Catalog /Pages 2 0 R >>
 endobj
@@ -19,328 +19,374 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 7 0 obj
-<< /Length 9424 >>
+<< /Length 12652 >>
 stream
-0.99 0.99 1 rg 0 0 595.28 841.89 re f
-0.07 0.12 0.21 rg 30 763 535.28 59 re f
-1 1 1 rg BT /F2 16 Tf 1 0 0 1 43 793 Tm (3-DAY HYPERTROPHY ROUTINE) Tj ET
-0.82 0.90 1 rg BT /F1 8 Tf 1 0 0 1 43 774 Tm (Body Part Split | Optimized Volume & Muscle Retention | v28) Tj ET
-0.82 0.92 1 rg BT /F2 7 Tf 1 0 0 1 474 799 Tm (3 DAYS / WEEK) Tj ET
-0.93 0.96 0.99 rg 0.80 0.85 0.90 RG 30 698 173 54 re B
-0.38 0.45 0.53 rg BT /F2 7 Tf 1 0 0 1 40 729 Tm (PROFILE) Tj ET
-0.07 0.12 0.21 rg BT /F2 12 Tf 1 0 0 1 40 708 Tm (32yo Male) Tj ET
-0.93 0.96 0.99 rg 0.80 0.85 0.90 RG 211 698 173 54 re B
-0.38 0.45 0.53 rg BT /F2 7 Tf 1 0 0 1 221 729 Tm (HEIGHT & WEIGHT) Tj ET
-0.07 0.12 0.21 rg BT /F2 12 Tf 1 0 0 1 221 708 Tm (177 cm / 72 kg) Tj ET
-0.93 0.96 0.99 rg 0.80 0.85 0.90 RG 392 698 173 54 re B
-0.38 0.45 0.53 rg BT /F2 7 Tf 1 0 0 1 402 729 Tm (CURRENT / TARGET BF) Tj ET
-0.07 0.12 0.21 rg BT /F2 12 Tf 1 0 0 1 402 708 Tm (17% -> 10% BF) Tj ET
-0.12 0.18 0.28 rg 30 652 173 37 re f
-1 1 1 rg BT /F2 12 Tf 1 0 0 1 39 665 Tm (DAY 1) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 30 602 173 43 re B
-0.04 0.54 0.82 rg 30 602 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 39 632 Tm (Barbell Bench Press) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 39 612 Tm (2 x 4-6  |  1-2 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 153 604 Tm (4 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 30 555 173 43 re B
-0.04 0.54 0.82 rg 30 555 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 39 585 Tm (Leg Extension) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 39 565 Tm (2 x 4-6  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 153 557 Tm (2 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 30 508 173 43 re B
-0.04 0.54 0.82 rg 30 508 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 39 538 Tm (Dumbbell Incline Chest Press) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 39 518 Tm (2 x 4-6  |  1-2 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 153 510 Tm (3 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 30 461 173 43 re B
-0.04 0.54 0.82 rg 30 461 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 39 491 Tm (Dumbbell Overhead Triceps Extension) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 39 471 Tm (2 x 8-10  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 153 463 Tm (2 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 30 414 173 43 re B
-0.04 0.54 0.82 rg 30 414 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 39 444 Tm (Rope Triceps Pushdown) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 39 424 Tm (2 x 8-10  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 153 416 Tm (2 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 30 367 173 43 re B
-0.04 0.54 0.82 rg 30 367 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 39 397 Tm (Leg Curl) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 39 377 Tm (2 x 4-6  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 153 369 Tm (2 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 30 320 173 43 re B
-0.04 0.54 0.82 rg 30 320 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 39 350 Tm (Cable Low Lateral Raise) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 39 330 Tm (2 x 6-8  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 153 322 Tm (2 min) Tj ET
-0.12 0.18 0.28 rg 211 652 173 37 re f
-1 1 1 rg BT /F2 12 Tf 1 0 0 1 220 665 Tm (DAY 2) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 211 602 173 43 re B
-0.04 0.54 0.82 rg 211 602 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 220 632 Tm (Barbell Bent-Over Row) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 220 612 Tm (2 x 4-6  |  1-2 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 334 604 Tm (4 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 211 555 173 43 re B
-0.04 0.54 0.82 rg 211 555 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 220 585 Tm (Cable Lat Pulldown) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 220 565 Tm (2 x 4-6  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 334 557 Tm (3 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 211 508 173 43 re B
-0.04 0.54 0.82 rg 211 508 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 220 538 Tm (Cable Row \(to Abs\)) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 220 518 Tm (2 x 4-6  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 334 510 Tm (3 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 211 461 173 43 re B
-0.04 0.54 0.82 rg 211 461 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 220 491 Tm (Pull-Ups \(30-Rep Challenge\)) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 220 471 Tm (1 optional x max reps  |  0 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 334 463 Tm (-) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 211 414 173 43 re B
-0.04 0.54 0.82 rg 211 414 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 220 444 Tm (Dumbbell Curl) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 220 424 Tm (2 x 8-10  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 334 416 Tm (2 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 211 367 173 43 re B
-0.04 0.54 0.82 rg 211 367 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 220 397 Tm (Hammer Curl) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 220 377 Tm (2 x 8-10  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 334 369 Tm (2 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 211 320 173 43 re B
-0.04 0.54 0.82 rg 211 320 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 220 350 Tm (Hanging Leg Raise) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 220 330 Tm (2 x 12-15  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 334 322 Tm (90 sec) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 211 273 173 43 re B
-0.04 0.54 0.82 rg 211 273 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 220 303 Tm (Calf Raise) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 220 283 Tm (2 x 8-10  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 334 275 Tm (90 sec) Tj ET
-0.12 0.18 0.28 rg 392 652 173 37 re f
-1 1 1 rg BT /F2 12 Tf 1 0 0 1 401 665 Tm (DAY 3) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 392 602 173 43 re B
-0.04 0.54 0.82 rg 392 602 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 401 632 Tm (Leg Press) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 401 612 Tm (2 x 4-6  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 515 604 Tm (4 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 392 555 173 43 re B
-0.04 0.54 0.82 rg 392 555 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 401 585 Tm (Romanian Deadlift) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 401 565 Tm (2 x 4-6  |  1-2 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 515 557 Tm (4 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 392 508 173 43 re B
-0.04 0.54 0.82 rg 392 508 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 401 538 Tm (Barbell Overhead Press) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 401 518 Tm (2 x 4-6  |  1-2 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 515 510 Tm (4 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 392 461 173 43 re B
-0.04 0.54 0.82 rg 392 461 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 401 491 Tm (Leg Extension) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 401 471 Tm (2 x 4-6  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 515 463 Tm (2 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 392 414 173 43 re B
-0.04 0.54 0.82 rg 392 414 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 401 444 Tm (Dumbbell Lateral Raise) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 401 424 Tm (2 x 6-8  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 515 416 Tm (2 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 392 367 173 43 re B
-0.04 0.54 0.82 rg 392 367 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 401 397 Tm (Leg Curl) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 401 377 Tm (2 x 4-6  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 515 369 Tm (2 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 392 320 173 43 re B
-0.04 0.54 0.82 rg 392 320 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 401 350 Tm (Reverse Pec Deck) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 401 330 Tm (2 x 6-8  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 515 322 Tm (2 min) Tj ET
-1 1 1 rg 0.80 0.85 0.90 RG 392 273 173 43 re B
-0.04 0.54 0.82 rg 392 273 3 43 re f
-0.09 0.15 0.23 rg BT /F2 7.15 Tf 1 0 0 1 401 303 Tm (Calf Raise) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.70 Tf 1 0 0 1 401 283 Tm (2 x 8-10  |  0-1 RIR) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 515 275 Tm (90 sec) Tj ET
-0.93 0.96 0.99 rg 0.80 0.85 0.90 RG 30 177 535 60 re B
-0.07 0.12 0.21 rg BT /F2 10 Tf 1 0 0 1 41 221 Tm (KEY EXECUTION & PROGRESSION RULES) Tj ET
-0.80 0.85 0.90 RG 0.70 w 41 215 m 553 215 l S
-0.07 0.12 0.21 rg BT /F2 7.30 Tf 1 0 0 1 41 203 Tm (PROGRESSIVE OVERLOAD) Tj ET
-0.09 0.15 0.23 rg BT /F1 6.60 Tf 1 0 0 1 41 190 Tm (Increase weight once the first set reaches upper rep limit.) Tj ET
-0.07 0.12 0.21 rg BT /F2 7.30 Tf 1 0 0 1 350 203 Tm (NUTRITIONAL SUPPORT) Tj ET
-0.09 0.15 0.23 rg BT /F1 6.40 Tf 1 0 0 1 350 190 Tm (150-160 g protein daily. Start near a 300 kcal deficit.) Tj ET
-0.09 0.15 0.23 rg BT /F1 6.30 Tf 1 0 0 1 350 181 Tm (Review progress every 2-3 weeks.) Tj ET
-0.92 0.97 1 rg 0.50 0.77 0.96 RG 30 105 535 59 re B
-0.04 0.54 0.82 rg BT /F2 9.50 Tf 1 0 0 1 41 146 Tm (WEEKLY SESSION VOLUME) Tj ET
-0.07 0.12 0.21 rg BT /F2 8 Tf 1 0 0 1 41 126 Tm (Day 1: 14 sets  |  Day 2: 14 sets  |  Day 3: 16 sets) Tj ET
-0.38 0.45 0.53 rg BT /F1 7 Tf 1 0 0 1 338 111 Tm (44 working sets | +1 optional pull-up set) Tj ET
-0.80 0.85 0.90 RG 0.70 w 30 54 m 565 54 l S
-0.38 0.45 0.53 rg BT /F1 7 Tf 1 0 0 1 30 40 Tm (3-Day Hypertrophy & Recomp Plan | v28) Tj ET
-0.38 0.45 0.53 rg BT /F1 7 Tf 1 0 0 1 512 40 Tm (Page 1 of 2) Tj ET
+0.043 0.078 0.137 rg 0.00 0.00 595.28 841.89 re f
+0.067 0.118 0.188 rg 27.00 765.00 541.00 61.00 re f
+0.396 0.725 0.984 rg 27.00 765.00 4.00 61.00 re f
+0.937 0.965 1.000 rg BT /F2 16.00 Tf 1 0 0 1 40.00 799.00 Tm (3-DAY HYPERTROPHY ROUTINE) Tj ET
+0.659 0.792 0.925 rg BT /F1 8.00 Tf 1 0 0 1 40.00 782.00 Tm (Optimized Volume & Muscle Retention  |  3 DAYS / WEEK) Tj ET
+0.396 0.725 0.984 rg BT /F2 8.00 Tf 1 0 0 1 490.00 800.00 Tm (v28) Tj ET
+0.204 0.314 0.424 RG 0.65 w 28 39 m 567 39 l S
+0.694 0.769 0.855 rg BT /F1 7.00 Tf 1 0 0 1 29.00 25.00 Tm (LIFTBOOK  |  WORKOUT PLAN  |  VERSION 28) Tj ET
+0.694 0.769 0.855 rg BT /F1 7.00 Tf 1 0 0 1 514.00 25.00 Tm (PAGE 1 / 2) Tj ET
+0.086 0.149 0.239 rg 27.00 706.00 173.00 47.00 re f
+0.659 0.792 0.925 rg BT /F2 6.60 Tf 1 0 0 1 36.00 735.00 Tm (PROFILE) Tj ET
+0.937 0.965 1.000 rg BT /F2 11.00 Tf 1 0 0 1 36.00 716.00 Tm (32yo Male) Tj ET
+0.086 0.149 0.239 rg 209.00 706.00 173.00 47.00 re f
+0.659 0.792 0.925 rg BT /F2 6.60 Tf 1 0 0 1 218.00 735.00 Tm (HEIGHT & WEIGHT) Tj ET
+0.937 0.965 1.000 rg BT /F2 11.00 Tf 1 0 0 1 218.00 716.00 Tm (177 cm / 72 kg) Tj ET
+0.086 0.149 0.239 rg 391.00 706.00 173.00 47.00 re f
+0.659 0.792 0.925 rg BT /F2 6.60 Tf 1 0 0 1 400.00 735.00 Tm (CURRENT / TARGET BF) Tj ET
+0.937 0.965 1.000 rg BT /F2 11.00 Tf 1 0 0 1 400.00 716.00 Tm (17% -> 10% BF) Tj ET
+0.125 0.231 0.357 rg 27.00 660.00 173.00 34.00 re f
+0.937 0.965 1.000 rg BT /F2 11.50 Tf 1 0 0 1 37.00 672.00 Tm (DAY 1) Tj ET
+0.086 0.149 0.239 rg 27.00 612.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 27.00 612.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 35.00 645.00 Tm (Barbell Bench Press) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 35.00 623.00 Tm (2 sets x 4-6 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 35.00 615.00 Tm (1-2 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 157.00 615.00 Tm (4 min) Tj ET
+0.086 0.149 0.239 rg 27.00 565.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 27.00 565.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 35.00 598.00 Tm (Leg Extension) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 35.00 576.00 Tm (2 sets x 4-6 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 35.00 568.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 157.00 568.00 Tm (2 min) Tj ET
+0.086 0.149 0.239 rg 27.00 518.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 27.00 518.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 35.00 551.00 Tm (Dumbbell Incline Chest Press) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 35.00 529.00 Tm (2 sets x 4-6 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 35.00 521.00 Tm (1-2 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 157.00 521.00 Tm (3 min) Tj ET
+0.086 0.149 0.239 rg 27.00 471.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 27.00 471.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 35.00 504.00 Tm (Dumbbell Overhead Triceps Extension) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 35.00 482.00 Tm (2 sets x 8-10 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 35.00 474.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 157.00 474.00 Tm (2 min) Tj ET
+0.086 0.149 0.239 rg 27.00 424.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 27.00 424.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 35.00 457.00 Tm (Rope Triceps Pushdown) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 35.00 435.00 Tm (2 sets x 8-10 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 35.00 427.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 157.00 427.00 Tm (2 min) Tj ET
+0.086 0.149 0.239 rg 27.00 377.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 27.00 377.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 35.00 410.00 Tm (Leg Curl) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 35.00 388.00 Tm (2 sets x 4-6 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 35.00 380.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 157.00 380.00 Tm (2 min) Tj ET
+0.086 0.149 0.239 rg 27.00 330.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 27.00 330.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 35.00 363.00 Tm (Cable Low Lateral Raise) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 35.00 341.00 Tm (2 sets x 6-8 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 35.00 333.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 157.00 333.00 Tm (2 min) Tj ET
+0.125 0.231 0.357 rg 209.00 660.00 173.00 34.00 re f
+0.937 0.965 1.000 rg BT /F2 11.50 Tf 1 0 0 1 219.00 672.00 Tm (DAY 2) Tj ET
+0.086 0.149 0.239 rg 209.00 612.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 209.00 612.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 217.00 645.00 Tm (Barbell Bent-Over Row) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 217.00 623.00 Tm (2 sets x 4-6 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 217.00 615.00 Tm (1-2 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 339.00 615.00 Tm (4 min) Tj ET
+0.086 0.149 0.239 rg 209.00 565.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 209.00 565.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 217.00 598.00 Tm (Cable Lat Pulldown) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 217.00 576.00 Tm (2 sets x 4-6 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 217.00 568.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 339.00 568.00 Tm (3 min) Tj ET
+0.086 0.149 0.239 rg 209.00 518.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 209.00 518.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 217.00 551.00 Tm (Cable Row \(to Abs\)) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 217.00 529.00 Tm (2 sets x 4-6 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 217.00 521.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 339.00 521.00 Tm (3 min) Tj ET
+0.086 0.149 0.239 rg 209.00 471.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 209.00 471.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 217.00 504.00 Tm (Pull-Ups \(30-Rep Challenge\)) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 217.00 482.00 Tm (1 optional set x max clean reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 217.00 474.00 Tm (0 RIR) Tj ET
+0.086 0.149 0.239 rg 209.00 424.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 209.00 424.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 217.00 457.00 Tm (Dumbbell Curl) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 217.00 435.00 Tm (2 sets x 8-10 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 217.00 427.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 339.00 427.00 Tm (2 min) Tj ET
+0.086 0.149 0.239 rg 209.00 377.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 209.00 377.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 217.00 410.00 Tm (Hammer Curl) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 217.00 388.00 Tm (2 sets x 8-10 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 217.00 380.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 339.00 380.00 Tm (2 min) Tj ET
+0.086 0.149 0.239 rg 209.00 330.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 209.00 330.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 217.00 363.00 Tm (Hanging Leg Raise) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 217.00 341.00 Tm (2 sets x 12-15 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 217.00 333.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 339.00 333.00 Tm (90 sec) Tj ET
+0.086 0.149 0.239 rg 209.00 283.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 209.00 283.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 217.00 316.00 Tm (Calf Raise) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 217.00 294.00 Tm (2 sets x 8-10 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 217.00 286.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 339.00 286.00 Tm (90 sec) Tj ET
+0.125 0.231 0.357 rg 391.00 660.00 173.00 34.00 re f
+0.937 0.965 1.000 rg BT /F2 11.50 Tf 1 0 0 1 401.00 672.00 Tm (DAY 3) Tj ET
+0.086 0.149 0.239 rg 391.00 612.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 391.00 612.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 399.00 645.00 Tm (Leg Press) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 399.00 623.00 Tm (2 sets x 4-6 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 399.00 615.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 521.00 615.00 Tm (4 min) Tj ET
+0.086 0.149 0.239 rg 391.00 565.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 391.00 565.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 399.00 598.00 Tm (Romanian Deadlift) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 399.00 576.00 Tm (2 sets x 4-6 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 399.00 568.00 Tm (1-2 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 521.00 568.00 Tm (4 min) Tj ET
+0.086 0.149 0.239 rg 391.00 518.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 391.00 518.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 399.00 551.00 Tm (Barbell Overhead Press) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 399.00 529.00 Tm (2 sets x 4-6 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 399.00 521.00 Tm (1-2 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 521.00 521.00 Tm (4 min) Tj ET
+0.086 0.149 0.239 rg 391.00 471.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 391.00 471.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 399.00 504.00 Tm (Leg Extension) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 399.00 482.00 Tm (2 sets x 4-6 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 399.00 474.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 521.00 474.00 Tm (2 min) Tj ET
+0.086 0.149 0.239 rg 391.00 424.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 391.00 424.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 399.00 457.00 Tm (Dumbbell Lateral Raise) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 399.00 435.00 Tm (2 sets x 6-8 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 399.00 427.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 521.00 427.00 Tm (2 min) Tj ET
+0.086 0.149 0.239 rg 391.00 377.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 391.00 377.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 399.00 410.00 Tm (Leg Curl) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 399.00 388.00 Tm (2 sets x 4-6 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 399.00 380.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 521.00 380.00 Tm (2 min) Tj ET
+0.086 0.149 0.239 rg 391.00 330.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 391.00 330.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 399.00 363.00 Tm (Reverse Pec Deck) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 399.00 341.00 Tm (2 sets x 6-8 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 399.00 333.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 521.00 333.00 Tm (2 min) Tj ET
+0.086 0.149 0.239 rg 391.00 283.00 173.00 44.00 re f
+0.396 0.725 0.984 rg 391.00 283.00 2.50 44.00 re f
+0.937 0.965 1.000 rg BT /F2 7.40 Tf 1 0 0 1 399.00 316.00 Tm (Calf Raise) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.50 Tf 1 0 0 1 399.00 294.00 Tm (2 sets x 8-10 reps) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.30 Tf 1 0 0 1 399.00 286.00 Tm (0-1 RIR) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 521.00 286.00 Tm (90 sec) Tj ET
+0.086 0.149 0.239 rg 27.00 158.00 541.00 86.00 re f
+0.937 0.965 1.000 rg BT /F2 9.50 Tf 1 0 0 1 39.00 226.00 Tm (KEY EXECUTION & PROGRESSION RULES) Tj ET
+0.204 0.314 0.424 RG 0.65 w 39 220 m 555 220 l S
+0.396 0.725 0.984 rg BT /F2 7.70 Tf 1 0 0 1 39.00 206.00 Tm (Progressive Overload) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.90 Tf 1 0 0 1 39.00 190.00 Tm (Increase weight once the first set reaches the upper rep limit) Tj ET
+0.396 0.725 0.984 rg BT /F2 7.70 Tf 1 0 0 1 324.00 206.00 Tm (Nutritional Support) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.90 Tf 1 0 0 1 324.00 190.00 Tm (150-160 g protein daily. Start near a 300 kcal deficit. Review) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.90 Tf 1 0 0 1 324.00 180.00 Tm (progress every 2-3 weeks.) Tj ET
+0.125 0.231 0.357 rg 27.00 75.00 541.00 72.00 re f
+0.937 0.965 1.000 rg BT /F2 9.50 Tf 1 0 0 1 39.00 128.00 Tm (WEEKLY SESSION VOLUME) Tj ET
+0.396 0.725 0.984 rg BT /F2 8.20 Tf 1 0 0 1 39.00 111.00 Tm (DAY 1: 14 SETS    |    DAY 2: 14 SETS    |    DAY 3: 16 SETS) Tj ET
+0.937 0.965 1.000 rg BT /F1 8.00 Tf 1 0 0 1 39.00 91.00 Tm (44 working sets  |  +1 optional pull-up set) Tj ET
 endstream
 endobj
 8 0 obj
-<< /Length 11096 >>
+<< /Length 14056 >>
 stream
-0.99 0.99 1 rg 0 0 595.28 841.89 re f
-0.07 0.12 0.21 rg 30 765 535 57 re f
-1 1 1 rg BT /F2 15 Tf 1 0 0 1 42 792 Tm (WEEKLY MUSCLE COVERAGE) Tj ET
-0.81 0.90 1 rg BT /F1 7.50 Tf 1 0 0 1 42 774 Tm (Direct working sets, shared stimulus and accessory muscle coverage) Tj ET
-0.93 0.96 0.99 rg 0.80 0.85 0.90 RG 30 710 130 44 re B
-0.07 0.12 0.21 rg BT /F2 7.50 Tf 1 0 0 1 38 737 Tm (DAY 1) Tj ET
-0.04 0.54 0.82 rg BT /F2 11 Tf 1 0 0 1 38 720 Tm (14 sets) Tj ET
-0.93 0.96 0.99 rg 0.80 0.85 0.90 RG 164 710 130 44 re B
-0.07 0.12 0.21 rg BT /F2 7.50 Tf 1 0 0 1 172 737 Tm (DAY 2) Tj ET
-0.04 0.54 0.82 rg BT /F2 11 Tf 1 0 0 1 172 720 Tm (14 sets) Tj ET
-0.93 0.96 0.99 rg 0.80 0.85 0.90 RG 298 710 130 44 re B
-0.07 0.12 0.21 rg BT /F2 7.50 Tf 1 0 0 1 306 737 Tm (DAY 3) Tj ET
-0.04 0.54 0.82 rg BT /F2 11 Tf 1 0 0 1 306 720 Tm (16 sets) Tj ET
-0.93 0.96 0.99 rg 0.80 0.85 0.90 RG 432 710 130 44 re B
-0.07 0.12 0.21 rg BT /F2 7.50 Tf 1 0 0 1 440 737 Tm (WEEKLY TOTAL) Tj ET
-0.04 0.54 0.82 rg BT /F2 11 Tf 1 0 0 1 440 720 Tm (44 sets) Tj ET
-0.07 0.12 0.21 rg BT /F2 9 Tf 1 0 0 1 31 688 Tm (PRIMARY MUSCLE AREAS) Tj ET
-0.07 0.12 0.21 rg BT /F2 9 Tf 1 0 0 1 304 688 Tm (ADDITIONAL AREAS & DETAILS) Tj ET
-0.04 0.54 0.82 RG 1.20 w 30 683 m 290 683 l S
-0.04 0.54 0.82 RG 1.20 w 303 683 m 565 683 l S
-0.95 0.97 0.99 rg 30 645 260 28 re f
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 668 Tm (Front delts) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 668 Tm (2 + shared) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 657 Tm (2 overhead press; chest pressing assists) Tj ET
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 635.20 Tm (Side delts) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 635.20 Tm (4 focused) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 624.20 Tm (2 DB raises + 2 cable raises; OHP assists) Tj ET
-0.95 0.97 0.99 rg 30 579.40 260 28 re f
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 602.40 Tm (Rear delts) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 602.40 Tm (2 + rows) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 591.40 Tm (2 reverse pec deck; rowing assists) Tj ET
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 569.60 Tm (TOTAL CHEST) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 569.60 Tm (4 total) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 558.60 Tm (2 bench + 2 incline presses) Tj ET
-0.95 0.97 0.99 rg 30 513.80 260 28 re f
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 536.80 Tm (Upper chest) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 536.80 Tm (2 focus) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 525.80 Tm (2 incline presses; within 4 chest sets) Tj ET
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 504 Tm (Middle / lower chest) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 504 Tm (2 focus) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 493 Tm (2 bench focus; other presses overlap) Tj ET
-0.95 0.97 0.99 rg 30 448.20 260 28 re f
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 471.20 Tm (Lats / outer back) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 471.20 Tm (2 + 4 shared) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 460.20 Tm (2 pulldowns + 4 technique-dependent rows) Tj ET
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 438.40 Tm (Mid-back / rhomboids) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 438.40 Tm (4 rows) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 427.40 Tm (4 rowing sets; form changes emphasis) Tj ET
-0.95 0.97 0.99 rg 30 382.60 260 28 re f
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 405.60 Tm (LOWER BACK / spinal erectors) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 405.60 Tm (4 brace) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 394.60 Tm (2 RDL + 2 bent rows; mainly bracing) Tj ET
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 372.80 Tm (Triceps) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 372.80 Tm (4 + presses) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 361.80 Tm (2 DB overhead + 2 rope pushdowns) Tj ET
-0.95 0.97 0.99 rg 30 317 260 28 re f
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 340 Tm (Biceps) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 340 Tm (4 + pulls) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 329 Tm (2 DB curls + 2 hammer curls) Tj ET
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 307.20 Tm (Abs / rectus abdominis) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 307.20 Tm (2 conditional) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 296.20 Tm (2 hanging raises; posterior pelvic tilt) Tj ET
-0.95 0.97 0.99 rg 30 251.40 260 28 re f
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 274.40 Tm (Glutes / hip extensors) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 274.40 Tm (2 + 2 shared) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 263.40 Tm (2 RDL + 2 leg press; ROM matters) Tj ET
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 241.60 Tm (QUADS) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 241.60 Tm (6 targeted) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 230.60 Tm (2 leg press + 4 leg extensions) Tj ET
-0.95 0.97 0.99 rg 30 185.80 260 28 re f
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 208.80 Tm (HAMSTRINGS) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 208.80 Tm (6 targeted) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 197.80 Tm (4 leg curls + 2 RDL) Tj ET
-0.07 0.12 0.21 rg BT /F2 7 Tf 1 0 0 1 36 176 Tm (CALVES) Tj ET
-0.04 0.54 0.82 rg BT /F2 6.45 Tf 1 0 0 1 211 176 Tm (4 total) Tj ET
-0.38 0.45 0.53 rg BT /F1 6 Tf 1 0 0 1 36 165 Tm (4 standing calf raises across Days 2-3) Tj ET
-0.95 0.97 0.99 rg 303 649 260 24 re f
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 668 Tm (Neck) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 668 Tm (0 direct) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 658 Tm (No dedicated neck exercise) Tj ET
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 640.50 Tm (Upper traps) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 640.50 Tm (0 isolated) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 630.50 Tm (OHP/rows assist; no shrug work) Tj ET
-0.95 0.97 0.99 rg 303 594 260 24 re f
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 613 Tm (Middle traps) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 613 Tm (4 shared) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 603 Tm (Rows recruit scapular retractors) Tj ET
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 585.50 Tm (Lower traps) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 585.50 Tm (0 isolated) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 575.50 Tm (Rows, pulldowns, OHP recruit variably) Tj ET
-0.95 0.97 0.99 rg 303 539 260 24 re f
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 558 Tm (Rotator cuff) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 558 Tm (0 isolated) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 548 Tm (Presses and rows need stabilization) Tj ET
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 530.50 Tm (Serratus anterior) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 530.50 Tm (0 isolated) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 520.50 Tm (Pressing/OHP contribute indirectly) Tj ET
-0.95 0.97 0.99 rg 303 484 260 24 re f
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 503 Tm (Triceps long head) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 503 Tm (2 focus + 2 shared) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 493 Tm (Overhead extension; rope assists) Tj ET
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 475.50 Tm (Brachialis) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 475.50 Tm (4 included) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 465.50 Tm (DB and hammer curls; pulls assist) Tj ET
-0.95 0.97 0.99 rg 303 429 260 24 re f
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 448 Tm (Brachioradialis) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 448 Tm (2 + pulls) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 438 Tm (Hammer curls; rows and pulls) Tj ET
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 420.50 Tm (Forearms / grip) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 420.50 Tm (0 isolated) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 410.50 Tm (Rows, curls and RDLs challenge grip) Tj ET
-0.95 0.97 0.99 rg 303 374 260 24 re f
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 393 Tm (Obliques) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 393 Tm (0 direct) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 383 Tm (Compounds brace; no direct side work) Tj ET
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 365.50 Tm (Deep core / stabilizers) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 365.50 Tm (0 isolated) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 355.50 Tm (Rows, presses, RDLs stabilize) Tj ET
-0.95 0.97 0.99 rg 303 319 260 24 re f
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 338 Tm (Hip flexors) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 338 Tm (2 involved) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 328 Tm (Hanging leg raises) Tj ET
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 310.50 Tm (Hip abductors: glute med/min) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 310.50 Tm (0 direct) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 300.50 Tm (Stabilization; no abduction sets) Tj ET
-0.95 0.97 0.99 rg 303 264 260 24 re f
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 283 Tm (Hip adductors) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 283 Tm (0 direct) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 273 Tm (Leg-press overlap; no targeted sets) Tj ET
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 255.50 Tm (Hip external rotators) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 255.50 Tm (0 direct) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 245.50 Tm (Stabilization; no targeted sets) Tj ET
-0.95 0.97 0.99 rg 303 209 260 24 re f
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 228 Tm (Gastrocnemius) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 228 Tm (4 focused) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 218 Tm (Standing calf raise sets) Tj ET
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 200.50 Tm (Soleus) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 200.50 Tm (4 shared) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 190.50 Tm (Standing raises also train soleus) Tj ET
-0.95 0.97 0.99 rg 303 154 260 24 re f
-0.07 0.12 0.21 rg BT /F2 6.60 Tf 1 0 0 1 309 173 Tm (Tibialis anterior) Tj ET
-0.04 0.54 0.82 rg BT /F2 5.90 Tf 1 0 0 1 485 173 Tm (0 direct) Tj ET
-0.38 0.45 0.53 rg BT /F1 5.60 Tf 1 0 0 1 309 163 Tm (No dorsiflexion sets) Tj ET
-0.93 0.96 0.99 rg 0.80 0.85 0.90 RG 30 64 535 70 re B
-0.07 0.12 0.21 rg BT /F2 8.40 Tf 1 0 0 1 41 119 Tm (HOW TO READ THE MUSCLE DOSES) Tj ET
-0.09 0.15 0.23 rg BT /F1 6.80 Tf 1 0 0 1 41 105 Tm (Both columns run head to toe. Focused sets target a region; shared sets are not equivalent.) Tj ET
-0.09 0.15 0.23 rg BT /F1 6.80 Tf 1 0 0 1 41 93 Tm (Lower back reflects RDL/row bracing. Chest, arm and calf subregions overlap.) Tj ET
-0.09 0.15 0.23 rg BT /F1 6.80 Tf 1 0 0 1 41 81 Tm (Optional pull-up set excluded. 44 working sets during cutting; monitor recovery.) Tj ET
-0.38 0.45 0.53 rg BT /F1 7 Tf 1 0 0 1 30 40 Tm (3-Day Hypertrophy & Recomp Plan | v28) Tj ET
-0.38 0.45 0.53 rg BT /F1 7 Tf 1 0 0 1 512 40 Tm (Page 2 of 2) Tj ET
+0.043 0.078 0.137 rg 0.00 0.00 595.28 841.89 re f
+0.067 0.118 0.188 rg 27.00 765.00 541.00 61.00 re f
+0.396 0.725 0.984 rg 27.00 765.00 4.00 61.00 re f
+0.937 0.965 1.000 rg BT /F2 16.00 Tf 1 0 0 1 40.00 799.00 Tm (WEEKLY MUSCLE COVERAGE) Tj ET
+0.659 0.792 0.925 rg BT /F1 8.00 Tf 1 0 0 1 40.00 782.00 Tm (Direct working sets, shared stimulus and accessory muscle coverage) Tj ET
+0.396 0.725 0.984 rg BT /F2 8.00 Tf 1 0 0 1 490.00 800.00 Tm (v28) Tj ET
+0.204 0.314 0.424 RG 0.65 w 28 39 m 567 39 l S
+0.694 0.769 0.855 rg BT /F1 7.00 Tf 1 0 0 1 29.00 25.00 Tm (LIFTBOOK  |  WORKOUT PLAN  |  VERSION 28) Tj ET
+0.694 0.769 0.855 rg BT /F1 7.00 Tf 1 0 0 1 514.00 25.00 Tm (PAGE 2 / 2) Tj ET
+0.086 0.149 0.239 rg 27.00 706.00 130.00 47.00 re f
+0.659 0.792 0.925 rg BT /F2 7.20 Tf 1 0 0 1 36.00 735.00 Tm (DAY 1) Tj ET
+0.396 0.725 0.984 rg BT /F2 11.00 Tf 1 0 0 1 36.00 718.00 Tm (14 sets) Tj ET
+0.086 0.149 0.239 rg 164.00 706.00 130.00 47.00 re f
+0.659 0.792 0.925 rg BT /F2 7.20 Tf 1 0 0 1 173.00 735.00 Tm (DAY 2) Tj ET
+0.396 0.725 0.984 rg BT /F2 11.00 Tf 1 0 0 1 173.00 718.00 Tm (14 sets) Tj ET
+0.086 0.149 0.239 rg 301.00 706.00 130.00 47.00 re f
+0.659 0.792 0.925 rg BT /F2 7.20 Tf 1 0 0 1 310.00 735.00 Tm (DAY 3) Tj ET
+0.396 0.725 0.984 rg BT /F2 11.00 Tf 1 0 0 1 310.00 718.00 Tm (16 sets) Tj ET
+0.086 0.149 0.239 rg 438.00 706.00 130.00 47.00 re f
+0.659 0.792 0.925 rg BT /F2 7.20 Tf 1 0 0 1 448.00 735.00 Tm (WEEKLY TOTAL) Tj ET
+0.396 0.725 0.984 rg BT /F2 11.00 Tf 1 0 0 1 448.00 718.00 Tm (44 sets) Tj ET
+0.396 0.725 0.984 rg BT /F2 9.20 Tf 1 0 0 1 27.00 684.00 Tm (PRIMARY MUSCLE AREAS) Tj ET
+0.204 0.314 0.424 RG 0.65 w 27 678 m 285 678 l S
+0.086 0.149 0.239 rg 27.00 640.60 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 660.00 Tm (Front delts) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 660.00 Tm (2 + shared) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 649.00 Tm (2 overhead press; chest pressing assists) Tj ET
+0.043 0.078 0.137 rg 27.00 608.20 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 627.60 Tm (Side delts) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 627.60 Tm (4 focused) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 616.60 Tm (2 DB raises + 2 cable raises; OHP assists) Tj ET
+0.086 0.149 0.239 rg 27.00 575.80 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 595.20 Tm (Rear delts) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 595.20 Tm (2 + rows) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 584.20 Tm (2 reverse pec deck; rowing assists) Tj ET
+0.043 0.078 0.137 rg 27.00 543.40 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 562.80 Tm (TOTAL CHEST) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 562.80 Tm (4 total) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 551.80 Tm (2 bench + 2 incline presses) Tj ET
+0.086 0.149 0.239 rg 27.00 511.00 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 530.40 Tm (Upper chest) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 530.40 Tm (2 focus) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 519.40 Tm (2 incline presses; within 4 chest sets) Tj ET
+0.043 0.078 0.137 rg 27.00 478.60 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 498.00 Tm (Middle / lower chest) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 498.00 Tm (2 focus) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 487.00 Tm (2 bench focus; other presses overlap) Tj ET
+0.086 0.149 0.239 rg 27.00 446.20 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 465.60 Tm (Lats / outer back) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 465.60 Tm (2 + 4 shared) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 454.60 Tm (2 pulldowns + 4 technique-dependent rows) Tj ET
+0.043 0.078 0.137 rg 27.00 413.80 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 433.20 Tm (Mid-back / rhomboids) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 433.20 Tm (4 rows) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 422.20 Tm (4 rowing sets; emphasis varies by form) Tj ET
+0.086 0.149 0.239 rg 27.00 381.40 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 400.80 Tm (LOWER BACK / spinal erectors) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 400.80 Tm (4 brace) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 389.80 Tm (2 RDL + 2 bent rows: mainly bracing) Tj ET
+0.043 0.078 0.137 rg 27.00 349.00 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 368.40 Tm (Triceps) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 368.40 Tm (4 + presses) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 357.40 Tm (2 DB overhead + 2 rope triceps pushdowns; presses assist) Tj ET
+0.086 0.149 0.239 rg 27.00 316.60 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 336.00 Tm (Biceps) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 336.00 Tm (4 + pulls) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 325.00 Tm (2 DB curls + 2 hammer curls; pulls assist) Tj ET
+0.043 0.078 0.137 rg 27.00 284.20 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 303.60 Tm (Abs / rectus abdominis) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 303.60 Tm (2 conditional) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 292.60 Tm (2 hanging raises; use posterior pelvic tilt) Tj ET
+0.086 0.149 0.239 rg 27.00 251.80 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 271.20 Tm (Glutes / hip extensors) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 271.20 Tm (2 + 2 shared) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 260.20 Tm (2 RDL + 2 leg press; ROM influences load) Tj ET
+0.043 0.078 0.137 rg 27.00 219.40 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 238.80 Tm (QUADS) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 238.80 Tm (6 targeted) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 227.80 Tm (2 leg press + 4 leg extensions) Tj ET
+0.086 0.149 0.239 rg 27.00 187.00 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 206.40 Tm (HAMSTRINGS) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 206.40 Tm (6 targeted) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 195.40 Tm (4 seated leg curls + 2 RDL sets) Tj ET
+0.043 0.078 0.137 rg 27.00 154.60 258.00 31.40 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 34.00 174.00 Tm (CALVES) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 207.00 174.00 Tm (4 total) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 34.00 163.00 Tm (4 standing calf raises across Days 2 and 3) Tj ET
+0.396 0.725 0.984 rg BT /F2 9.20 Tf 1 0 0 1 307.00 684.00 Tm (ADDITIONAL AREAS & DETAILS) Tj ET
+0.204 0.314 0.424 RG 0.65 w 307 678 m 565 678 l S
+0.086 0.149 0.239 rg 307.00 645.40 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 660.00 Tm (Neck) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 660.00 Tm (0 direct) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 649.00 Tm (No dedicated neck exercise) Tj ET
+0.043 0.078 0.137 rg 307.00 617.80 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 632.40 Tm (Upper traps) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 632.40 Tm (0 isolated) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 621.40 Tm (OHP/rows may contribute; no shrug work) Tj ET
+0.086 0.149 0.239 rg 307.00 590.20 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 604.80 Tm (Middle traps) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 604.80 Tm (4 shared) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 593.80 Tm (Rowing recruits scapular retractors) Tj ET
+0.043 0.078 0.137 rg 307.00 562.60 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 577.20 Tm (Lower traps) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 577.20 Tm (0 isolated) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 566.20 Tm (Rows/pulldowns/OHP recruit variably) Tj ET
+0.086 0.149 0.239 rg 307.00 535.00 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 549.60 Tm (Rotator cuff) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 549.60 Tm (0 isolated) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 538.60 Tm (Presses and rows require stabilization) Tj ET
+0.043 0.078 0.137 rg 307.00 507.40 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 522.00 Tm (Serratus anterior) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 522.00 Tm (0 isolated) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 511.00 Tm (Pressing/OHP contribute indirectly) Tj ET
+0.086 0.149 0.239 rg 307.00 479.80 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 494.40 Tm (Triceps long head) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 494.40 Tm (2 focused + 2 shared) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 483.40 Tm (2 overhead sets emphasize long head; rope pushdowns assist) Tj ET
+0.043 0.078 0.137 rg 307.00 452.20 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 466.80 Tm (Brachialis) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 466.80 Tm (4 included) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 455.80 Tm (2 DB + 2 hammer curls; pulls recruit it) Tj ET
+0.086 0.149 0.239 rg 307.00 424.60 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 439.20 Tm (Brachioradialis) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 439.20 Tm (2 + pulls) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 428.20 Tm (2 hammer curls; rows and pulldowns assist) Tj ET
+0.043 0.078 0.137 rg 307.00 397.00 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 411.60 Tm (Forearms / grip) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 411.60 Tm (0 isolated) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 400.60 Tm (Rows, curls, RDLs challenge grip) Tj ET
+0.086 0.149 0.239 rg 307.00 369.40 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 384.00 Tm (Obliques) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 384.00 Tm (0 direct) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 373.00 Tm (Compound bracing; no direct side work) Tj ET
+0.043 0.078 0.137 rg 307.00 341.80 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 356.40 Tm (Deep core / stabilizers) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 356.40 Tm (0 isolated) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 345.40 Tm (Stabilize during rows, presses and RDLs) Tj ET
+0.086 0.149 0.239 rg 307.00 314.20 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 328.80 Tm (Hip flexors) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 328.80 Tm (2 involved) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 317.80 Tm (Active during 2 hanging leg-raise sets) Tj ET
+0.043 0.078 0.137 rg 307.00 286.60 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 301.20 Tm (Hip abductors: glute med/min) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 301.20 Tm (0 direct) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 290.20 Tm (Stabilize hips; no abduction sets) Tj ET
+0.086 0.149 0.239 rg 307.00 259.00 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 273.60 Tm (Hip adductors) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 273.60 Tm (0 direct) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 262.60 Tm (Some leg-press work; stance-dependent) Tj ET
+0.043 0.078 0.137 rg 307.00 231.40 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 246.00 Tm (Hip external rotators) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 246.00 Tm (0 direct) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 235.00 Tm (Some stabilization; no targeted sets) Tj ET
+0.086 0.149 0.239 rg 307.00 203.80 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 218.40 Tm (Gastrocnemius) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 218.40 Tm (4 focused) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 207.40 Tm (4 straight-knee standing calf raise sets) Tj ET
+0.043 0.078 0.137 rg 307.00 176.20 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 190.80 Tm (Soleus) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 190.80 Tm (4 shared) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 179.80 Tm (4 standing sets also train soleus) Tj ET
+0.086 0.149 0.239 rg 307.00 148.60 258.00 26.60 re f
+0.937 0.965 1.000 rg BT /F2 6.90 Tf 1 0 0 1 314.00 163.20 Tm (Tibialis anterior) Tj ET
+0.396 0.725 0.984 rg BT /F2 6.00 Tf 1 0 0 1 487.00 163.20 Tm (0 direct) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.00 Tf 1 0 0 1 314.00 152.20 Tm (No dedicated dorsiflexion sets) Tj ET
+0.125 0.231 0.357 rg 27.00 57.00 541.00 76.00 re f
+0.937 0.965 1.000 rg BT /F2 8.80 Tf 1 0 0 1 39.00 117.00 Tm (HOW TO READ THE MUSCLE DOSES) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.75 Tf 1 0 0 1 39.00 103.00 Tm (Both columns run head-to-toe. Primary areas are major training targets.) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.75 Tf 1 0 0 1 39.00 94.00 Tm (Focused sets target a region. Shared sets are not equal to focused sets.) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.75 Tf 1 0 0 1 39.00 85.00 Tm (Lower back is listed as spinal erectors: RDL/row sets mainly load by bracing.) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.75 Tf 1 0 0 1 39.00 76.00 Tm (Chest, calf and arm subregions overlap; do not add their set counts twice.) Tj ET
+0.694 0.769 0.855 rg BT /F1 6.75 Tf 1 0 0 1 39.00 67.00 Tm (Back: 6 row/pulldown sets. Optional pull-up challenge excluded.) Tj ET
+0.396 0.725 0.984 rg BT /F2 7.00 Tf 1 0 0 1 39.00 61.00 Tm (44 weekly working sets during cutting; monitor strength and recovery.) Tj ET
 endstream
 endobj
 xref
 0 9
 0000000000 65535 f 
-0000000025 00000 n 
-0000000074 00000 n 
-0000000137 00000 n 
-0000000279 00000 n 
-0000000421 00000 n 
-0000000518 00000 n 
-0000000620 00000 n 
-0000010095 00000 n 
+0000000019 00000 n 
+0000000068 00000 n 
+0000000131 00000 n 
+0000000273 00000 n 
+0000000415 00000 n 
+0000000512 00000 n 
+0000000614 00000 n 
+0000013318 00000 n 
 trailer
 << /Size 9 /Root 1 0 R >>
 startxref
-21243
+27426
 %%EOF
