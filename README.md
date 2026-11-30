@@ -24,3 +24,20 @@ Changing the site address may require importing a backup.
 
 The preloaded plan is based on the user's three-day v28 routine:
 44 working sets per week, plus one optional pull-up set.
+
+## Cloud sync enabled
+
+Cloud syncing is available through the **More** tab.
+Create a Liftbook login using your email and password, confirm your email,
+then sign in on both your PC and iPhone with the same credentials.
+Gym branches, equipment, saved workouts, and in-progress draft sets
+sync automatically while online. Offline changes are retained locally.
+
+**Supabase Auth requires an allowed redirect address.** Set the Site URL to
+`https://abundance-10.github.io/liftbook/` and add the same value to
+Authentication > URL Configuration > Redirect URLs.
+
+Visit **More → Backup & restore** and export a backup before first sign-in
+on a second device. For simultaneous offline edits, the last uploaded
+version of an individual record may override an earlier version.
+Each device's default unit and selected day stay device-local.
