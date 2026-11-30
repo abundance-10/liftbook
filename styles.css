@@ -823,3 +823,23 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
   .workout-machine-actions .btn{padding:6px 9px}
   .history-machine-actions .btn{flex:1;padding:7px 5px}
 }
+
+/* Weight comparisons use the same exercise and equipment profile matching rules. */
+.workout-page .weight-benchmark{
+  margin:4px 0 7px;
+  padding:7px 9px;
+  border:1px solid #4c6583;
+  border-radius:8px;
+  background:#14263d;
+  color:#b8d4ec;
+  font-size:11px;
+  font-weight:700;
+  line-height:1.45;
+}
+.workout-page .weight-benchmark.weight-status-red{border-color:#c06469;background:#402129;color:#ffd3d3}
+.workout-page .weight-benchmark.weight-status-yellow{border-color:#c49e40;background:#423918;color:#ffe699}
+.workout-page .weight-benchmark.weight-status-green{border-color:#51a987;background:#183f32;color:#c1fadd}
+.workout-page .set-line.weight-status-red .weight-stepper input{border-color:#e5777d;background:#4a202c;color:#ffe6e7}
+.workout-page .set-line.weight-status-yellow .weight-stepper input{border-color:#f2c65a;background:#473713;color:#fff0ae}
+.workout-page .set-line.weight-status-green .weight-stepper input{border-color:#5ac59b;background:#143f30;color:#c7ffe5}
+#machineNameSuggestionsSelect{width:100%;margin-bottom:9px}
