@@ -770,3 +770,41 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
   cursor:default;
   font-variant-numeric:tabular-nums;
 }
+
+/* Equipment management across Workout, Machines and History. */
+.workout-machine-actions,
+.equipment-list-actions,
+.machine-management-actions,
+.history-machine-actions{
+  display:flex;
+  gap:6px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.workout-machine-actions{justify-content:flex-end}
+.workout-machine-actions .btn{white-space:nowrap}
+.equipment-list-actions{justify-content:flex-end;flex:none}
+.equipment-list-actions .btn{min-width:0;padding:7px 9px}
+.equipment-archived-label{
+  display:inline-block;
+  margin-left:5px;
+  color:#a6c5dc;
+  font-size:10px;
+  font-weight:750;
+}
+.machine-management-panel{
+  border-top:1px solid #35516c;
+  margin-top:15px;
+  padding-top:11px;
+}
+.machine-management-panel p{margin:0 0 9px}
+.history-machine-actions{margin:6px 0 11px}
+.history-machine-actions .btn{font-size:10px}
+@media(max-width:490px){
+  .equipment-list-actions{width:100%;margin-top:8px}
+  .equipment-list-actions .btn{flex:1}
+  .workout-page .ex-fields{flex-wrap:wrap}
+  .workout-machine-actions{justify-content:flex-start}
+  .workout-machine-actions .btn{padding:6px 9px}
+  .history-machine-actions .btn{flex:1;padding:7px 5px}
+}
