@@ -89,3 +89,16 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
  .weight-cell{gap:4px}
  .set-line input{font-size:13px;padding:6px 4px}
 }
+
+/* Editable kg and lb fields alongside each other. */
+.set-head,.set-line{
+  grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) minmax(52px,.72fr);
+  gap:7px;
+}
+.set-line>input{width:100%;min-width:0;padding:7px 6px;font-size:14px;}
+.set-head{font-size:10px;letter-spacing:.2px;text-transform:none;}
+.set-head span:nth-child(2),.set-head span:nth-child(3){text-transform:uppercase;}
+@media(max-width:370px){
+  .set-head,.set-line{grid-template-columns:23px minmax(0,1fr) minmax(0,1fr) minmax(43px,.72fr);gap:4px;padding:6px 5px}
+  .set-line>input{padding:5px 3px;font-size:12px}
+}
