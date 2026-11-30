@@ -444,7 +444,7 @@ function viewHistory(){
  return `<div class="hero"><div><span class="kicker">Training history</span><h1>Your progress.</h1><p class="subtitle">Review previous loads across your gym branches.</p></div></div>${gymSwitch()}
  <div class="tile-grid"><div class="tile"><div class="value">${filtered.length}</div><div class="unit">Workouts</div></div><div class="tile"><div class="value">${totalSets}</div><div class="unit">Sets logged</div></div><div class="tile"><div class="value">${new Set(filtered.map(s=>s.date)).size}</div><div class="unit">Training days</div></div></div>
  <div class="section-bar"><h2>Saved workouts</h2></div>
- ${filtered.length?filtered.map(s=>{const expanded=expandedHistorySessions.has(s.id);return `<article class="history-item" data-history-card="${esc(s.id)}"><div class="history-item-header"><div class="history-item-meta"><strong>${historyBranchSelection===ALL_BRANCHES?esc(db.gyms.find(g=>g.id===s.gymId)?.name||'Unknown branch')+' · ':''}Day ${s.day} · ${prettyDate(s.date)}</strong><div class="muted tiny">${s.logs.length} exercises · ${s.logs.reduce((n,x)=>n+x.sets.length,0)} sets</div></div><div class="history-card-actions"><button type="button" class="btn small" data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="history-detail-${esc(s.id)}">${expanded?'Hide':'View'}</button><button type="button" class="btn small primary" data-action="editSession" data-session="${esc(s.id)}">Edit</button><button type="button" class="btn small danger" data-action="deleteSession" data-session="${esc(s.id)}">Delete</button></div></div><div class="history-detail" id="history-detail-${esc(s.id)}" ${expanded?'':'hidden'}>${orderedSessionLogs(s).map(log=>{const ex=getEx(log.exId);const machine=db.equipment.find(m=>m.id===log.equipId);return `<div class="history-ex"><strong>${esc(ex?.name||log.exId)}</strong><div>${esc(machine?.name||'Equipment')} · ${log.sets.map((set,i)=>`Set ${i+1}: ${displayWeight(set.weightKg,machine)} × ${set.reps}${set.rir!=null && set.rir!==''?` · ${esc(set.rir)} RIR`:''}`).join(' | ')}</div></div>`;}).join('')}</div></article>`;}).join(''):'<div class="empty"><strong>No workouts here yet</strong>Save a workout to start tracking this branch.</div>'}
+ ${filtered.length?filtered.map(s=>{const expanded=expandedHistorySessions.has(s.id);return `<article class="history-item" data-history-card="${esc(s.id)}"><div class="history-item-header"><div class="history-item-meta"><button type="button" class="history-title-toggle" data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="history-detail-${esc(s.id)}"><strong>${historyBranchSelection===ALL_BRANCHES?esc(db.gyms.find(g=>g.id===s.gymId)?.name||'Unknown branch')+' · ':''}Day ${s.day} · ${prettyDate(s.date)}</strong><span class="muted tiny">${s.logs.length} exercises · ${s.logs.reduce((n,x)=>n+x.sets.length,0)} sets</span></button></div><div class="history-card-actions"><button type="button" class="btn small" data-history-view-button data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="history-detail-${esc(s.id)}">${expanded?'Hide':'View'}</button><button type="button" class="btn small primary" data-action="editSession" data-session="${esc(s.id)}">Edit</button><button type="button" class="btn small danger" data-action="deleteSession" data-session="${esc(s.id)}">Delete</button></div></div><div class="history-detail" id="history-detail-${esc(s.id)}" ${expanded?'':'hidden'}>${orderedSessionLogs(s).map(log=>{const ex=getEx(log.exId);const machine=db.equipment.find(m=>m.id===log.equipId);return `<div class="history-ex"><strong>${esc(ex?.name||log.exId)}</strong><div>${esc(machine?.name||'Equipment')} · ${log.sets.map((set,i)=>`Set ${i+1}: ${displayWeight(set.weightKg,machine)} × ${set.reps}${set.rir!=null && set.rir!==''?` · ${esc(set.rir)} RIR`:''}`).join(' | ')}</div></div>`;}).join('')}</div></article>`;}).join(''):'<div class="empty"><strong>No workouts here yet</strong>Save a workout to start tracking this branch.</div>'}
  <p class="note">Choose All branches to see every saved workout together.</p>`;
 }
 
@@ -890,10 +890,13 @@ function handleClick(event){
     const detail=card?.querySelector('.history-detail');
     if(detail){
       detail.hidden=!detail.hidden;
-      button.textContent=detail.hidden?'View':'Hide';
-      button.setAttribute('aria-expanded',String(!detail.hidden));
-      if(detail.hidden)expandedHistorySessions.delete(button.dataset.session);
-      else expandedHistorySessions.add(button.dataset.session);
+      const expanded=!detail.hidden;
+      card.querySelectorAll('[data-action="viewSession"]').forEach(control=>{
+        control.setAttribute('aria-expanded',String(expanded));
+        if(control.hasAttribute('data-history-view-button'))control.textContent=expanded?'Hide':'View';
+      });
+      if(expanded)expandedHistorySessions.add(button.dataset.session);
+      else expandedHistorySessions.delete(button.dataset.session);
       saveExpandedHistory();
     }
   }
