@@ -73,13 +73,13 @@ let db=loadDB();
 let tab='workout';
 let toastTimeout;
 let machineSearch='';
-function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(db));return true;}catch(err){console.error(err);toast('Storage unavailable. Export a backup.');return false;}}
+function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(db));window.dispatchEvent(new Event('liftbook:data-saved'));return true;}catch(err){console.error(err);toast('Storage unavailable. Export a backup.');return false;}}
 function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.classList.remove('show'),3000);}
 function gym(){return db.gyms.find(g=>g.id===db.currentGymId)||db.gyms[0];}
 function gymSwitch(){return `<div class="branch-switch"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 9h1m6 0h1"/></svg><select id="gymSelect" aria-label="Current gym branch">${db.gyms.map(g=>`<option value="${esc(g.id)}" ${g.id===db.currentGymId?'selected':''}>${esc(g.name)}</option>`).join('')}</select><button class="btn small add" data-action="addGym" aria-label="Add gym branch">+ Branch</button></div>`;}
 function getEquipList(exId,gymId=db.currentGymId){return db.equipment.filter(x=>x.exerciseId===exId && x.gymId===gymId && !x.archived);}
 function ensureEquip(ex){let items=getEquipList(ex.id);if(!items.length){const x={id:uid(),gymId:db.currentGymId,exerciseId:ex.id,name:ex.kind==='Bodyweight'?'Bodyweight':ex.kind==='Barbell'?'Bar / rack':ex.kind==='Dumbbell'?'Dumbbell rack':'Default machine',unit:db.settings.unit,notes:'',archived:false};db.equipment.push(x);saveDB();items=[x];}return items;}
-function lastLog(exId,equipId){for(let i=db.sessions.length-1;i>=0;i--){const log=db.sessions[i].logs.find(x=>x.exId===exId && x.equipId===equipId);if(log)return {...log,sessionDate:db.sessions[i].date,sessionDay:db.sessions[i].day,sessionCreatedAt:db.sessions[i].createdAt};}return null;}
+function lastLog(exId,equipId){let winner=null;for(const s of db.sessions){const log=s.logs.find(x=>x.exId===exId && x.equipId===equipId);if(log&&(!winner||s.createdAt>winner.sessionCreatedAt))winner={...log,sessionDate:s.date,sessionDay:s.day,sessionCreatedAt:s.createdAt};}return winner;}
 function draftKey(){return db.currentGymId + '|' + db.day;}
 function getDraft(){const key=draftKey();if(!db.drafts[key]) db.drafts[key]={createdAt:new Date().toISOString(),entries:{}};return db.drafts[key];}
 function preparedSets(ex,equipId){const previous=lastLog(ex.id,equipId);const unit=equipmentUnit(db.equipment.find(eq=>eq.id===equipId));return Array.from({length:ex.sets},(_,i)=>({weight:previous?.sets?.[i]?.weightKg==null?'':fromKg(previous.sets[i].weightKg,unit),reps:''}));}
@@ -168,6 +168,7 @@ function render(resetScroll=false){
   view.innerHTML=tab==='workout'?viewWorkout():tab==='history'?viewHistory():tab==='equipment'?viewEquipment():viewSettings();
   document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false');});
   if(resetScroll)window.scrollTo(0,0);
+  if(window.liftbookCloud)window.liftbookCloud.renderStatus();
 }
 function modal(inner){$('#modalRoot').innerHTML=`<div class="modal-backdrop" id="modalBackdrop"><div class="modal" role="dialog" aria-modal="true">${inner}</div></div>`;const focus=$('#modalRoot input');if(focus)setTimeout(()=>focus.focus(),80);}
 function closeModal(){$('#modalRoot').innerHTML='';}
