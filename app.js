@@ -54,13 +54,34 @@ function initialDB(){
   const gymId=uid();
   return {schema:1, gyms:[{id:gymId,name:'My Gym'}], currentGymId:gymId, equipment:[],sessions:[],drafts:{},settings:{unit:'kg'},day:1};
 }
+const STANDARD_EQUIPMENT_NAME='Bar / dumbbell';
+const oldStandardNames=new Set(['bar / rack','dumbbell rack','bar / dumbbell']);
+function standardizedEquipmentName(name){
+  return oldStandardNames.has(String(name||'').trim().replace(/\s+/g,' ').toLowerCase())
+    ? STANDARD_EQUIPMENT_NAME : name;
+}
+function normalizeStandardEquipmentNames(){
+  let changed=false;
+  for(const equipment of db.equipment){
+    const ex=getEx(equipment.exerciseId);
+    if(ex && ['Barbell','Dumbbell'].includes(ex.kind)){
+      const standard=standardizedEquipmentName(equipment.name);
+      if(standard!==equipment.name){equipment.name=standard;changed=true;}
+    }
+  }
+  return changed;
+}
 function loadDB(){
   try {
     const parsed = JSON.parse(localStorage.getItem(KEY));
     if(parsed && parsed.schema===1 && Array.isArray(parsed.gyms) && parsed.gyms.length && Array.isArray(parsed.sessions) && Array.isArray(parsed.equipment)) {
       parsed.settings = parsed.settings || {unit:'kg'};
       parsed.settings.unit = parsed.settings.unit === 'lb' ? 'lb' : 'kg';
-      for(const equipment of parsed.equipment) if(equipment.unit !== 'kg' && equipment.unit !== 'lb') equipment.unit=parsed.settings.unit;
+      for(const equipment of parsed.equipment){
+        if(equipment.unit !== 'kg' && equipment.unit !== 'lb') equipment.unit=parsed.settings.unit;
+        const ex=getEx(equipment.exerciseId);
+        if(ex && ['Barbell','Dumbbell'].includes(ex.kind))equipment.name=standardizedEquipmentName(equipment.name);
+      }
       parsed.drafts = parsed.drafts && typeof parsed.drafts==='object' ? parsed.drafts : {};
       parsed.day = DAYS.includes(parsed.day) ? parsed.day : 1;
       if(!parsed.gyms.some(g=>g.id===parsed.currentGymId)) parsed.currentGymId = parsed.gyms[0].id;
@@ -92,19 +113,23 @@ function toast(message){const el=$('#toast');el.textContent=message;el.classList
 function gym(){return db.gyms.find(g=>g.id===db.currentGymId)||db.gyms[0];}
 function gymSwitch(){const selection=tab==='history'?historyBranchSelection:allBranches?ALL_BRANCHES:db.currentGymId;return `<div class="branch-switch"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 9h1m6 0h1"/></svg><select id="gymSelect" aria-label="Current gym branch"><option value="${ALL_BRANCHES}" ${selection===ALL_BRANCHES?'selected':''}>All branches</option>${db.gyms.map(g=>`<option value="${esc(g.id)}" ${selection===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select><button class="btn small add" data-action="addGym" aria-label="Add gym branch">+ Branch</button></div>`;}
 function getEquipList(exId,gymId=db.currentGymId){return db.equipment.filter(x=>x.exerciseId===exId && x.gymId===gymId && !x.archived);}
-function ensureEquip(ex){let items=getEquipList(ex.id);if(!items.length){const x={id:uid(),gymId:db.currentGymId,exerciseId:ex.id,name:ex.kind==='Bodyweight'?'Bodyweight':ex.kind==='Barbell'?'Bar / rack':ex.kind==='Dumbbell'?'Dumbbell rack':'Default machine',unit:db.settings.unit,notes:'',archived:false};db.equipment.push(x);saveDB();items=[x];}return items;}
+function ensureEquip(ex){let items=getEquipList(ex.id);if(!items.length){const x={id:uid(),gymId:db.currentGymId,exerciseId:ex.id,name:ex.kind==='Bodyweight'?'Bodyweight':['Barbell','Dumbbell'].includes(ex.kind)?STANDARD_EQUIPMENT_NAME:'Default machine',unit:db.settings.unit,notes:'',archived:false};db.equipment.push(x);saveDB();items=[x];}return items;}
 function lastLog(exId,equipId){let winner=null,winnerSession=null;for(const s of db.sessions){const log=s.logs.find(x=>x.exId===exId && x.equipId===equipId);if(log&&(!winnerSession||compareSessions(s,winnerSession)>0)){winner={...log,sessionDate:s.date,sessionDay:s.day,sessionCreatedAt:s.createdAt};winnerSession=s;}}return winner;}
 const normalizeMachine = name => String(name||'').trim().replace(/\s+/g,' ').toLowerCase();
-const genericMachines = new Set(['default machine','default equipment','bar / rack','dumbbell rack','bodyweight']);
+const genericMachines = new Set(['default machine','default equipment','bar / rack','dumbbell rack','bar / dumbbell','bodyweight']);
+const sameStandardEquipment=name=>oldStandardNames.has(normalizeMachine(name));
 function lastMatchingMachineLog(exId,equipId){
   const selected=db.equipment.find(e=>e.id===equipId);
   if(!selected)return null;
   const own=lastLog(exId,equipId);
   let best=own ? {...own,isMatch:false,source:selected} : null;
   const name=normalizeMachine(selected.name);
-  if(!name||genericMachines.has(name))return best;
+  const standard=['Barbell','Dumbbell'].includes(getEx(exId)?.kind)&&sameStandardEquipment(name);
+  if(!name||(genericMachines.has(name)&&!standard))return best;
   for(const candidate of db.equipment){
-    if(candidate.id===equipId||candidate.gymId===selected.gymId||candidate.exerciseId!==exId||normalizeMachine(candidate.name)!==name)continue;
+    if(candidate.id===equipId||candidate.gymId===selected.gymId||candidate.exerciseId!==exId)continue;
+    const candidateName=normalizeMachine(candidate.name);
+    if(standard?!sameStandardEquipment(candidateName):candidateName!==name)continue;
     const previous=lastLog(exId,candidate.id);
     if(previous&&(!best||newerLog(previous,best)))best={...previous,isMatch:true,source:candidate,sourceGym:db.gyms.find(g=>g.id===candidate.gymId)?.name||'Other branch'};
   }
@@ -170,6 +195,12 @@ for(const set of entry.sets){
   changed=true;
 }
 if(changed)saveDB();
+if(sameStandardEquipment(equipments.find(eq=>eq.id===entry.equipId)?.name)){
+  const first=entry.sets?.[0];
+  if(first && (first.weight===''||first.weight==null) && first.weightEdited!==true && first.repsEdited!==true && first.done!==true){
+    fillEmptyNamedMachineDrafts(equipments.find(eq=>eq.id===entry.equipId));
+  }
+}
 return entry;
 }
 function getSetCount(){return EXERCISES.filter(e=>!e.optional).reduce((n,ex)=>n+ex.sets,0);}
@@ -184,7 +215,7 @@ function otherBranchHistory(exId){
     if(!candidates.length) continue;
     const latest=candidates[0];
     const first=latest.log.sets.find(set=>set.reps > 0);
-    if(first) results.push(`${branch.name}: ${displayWeight(first.weightKg,latest.equipment)} × ${first.reps} (Day ${latest.log.sessionDay}, ${latest.equipment.name})`);
+    if(first) results.push(`${branch.name}: ${displayWeight(first.weightKg,latest.equipment)} × ${first.reps} (Day ${latest.log.sessionDay}, ${prettyDate(latest.log.sessionDate)}, ${latest.equipment.name})`);
   }
   return results;
 }
@@ -306,6 +337,7 @@ function viewSettings(){
 }
 
 function render(resetScroll=false){
+  if(normalizeStandardEquipmentNames())saveDB();
   const view=$('#view');
   view.innerHTML=tab==='workout'?viewWorkout():tab==='history'?viewHistory():tab==='equipment'?viewEquipment():tab==='plan'?(window.LiftbookPlan?window.LiftbookPlan.render():'<div class="panel">Workout Plan loading...</div>'):viewSettings();
   document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false');});
