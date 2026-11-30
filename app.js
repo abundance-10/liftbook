@@ -124,6 +124,19 @@ const sameStandardEquipment=(name,exId)=>{
   const normalized=normalizeMachine(name);
   return normalized===normalizeMachine(expected)||oldStandardNames.has(normalized);
 };
+function sharedMachineOptions(exId,gymId=db.currentGymId){
+  const seen=new Set(getEquipList(exId,gymId).map(eq=>normalizeMachine(eq.name)));
+  const candidates=db.equipment.filter(eq=>
+    eq.exerciseId===exId && eq.gymId!==gymId && !eq.archived
+    && !genericMachines.has(normalizeMachine(eq.name))
+  ).sort((a,b)=>a.name.localeCompare(b.name));
+  return candidates.filter(eq=>{
+    const name=normalizeMachine(eq.name);
+    if(seen.has(name))return false;
+    seen.add(name);
+    return true;
+  });
+}
 function lastMatchingMachineLog(exId,equipId){
   const selected=db.equipment.find(e=>e.id===equipId);
   if(!selected)return null;
@@ -298,7 +311,11 @@ function exerciseCard(ex,idx){
   const readySets=entry.sets.filter(isLoggedSet).length;
   const machineInfo=prev ? `${prev.isMatch?'Matching '+prev.sourceGym+' machine':'Last on this machine'} · Day ${prev.sessionDay} · ${prettyDate(prev.sessionDate)} · ${prev.sets.map(set=>set.reps?`${displayWeight(set.weightKg,equipment)} × ${set.reps}`:'').filter(Boolean).join(' / ')}` : 'No history for this gym / machine yet';
   const allHistory=exerciseHistoryMarkup(ex.id);
-  const options=machines.map(m=>`<option value="${esc(m.id)}" ${m.id===entry.equipId?'selected':''}>${esc(m.name)}</option>`).join('');
+  const shared=sharedMachineOptions(ex.id);
+  const ownOptions=machines.map(m=>`<option value="${esc(m.id)}" ${m.id===entry.equipId?'selected':''}>${esc(m.name)}</option>`).join('');
+  const options=shared.length
+    ? `<optgroup label="This branch">${ownOptions}</optgroup><optgroup label="Shared from other branches">${shared.map(eq=>`<option value="shared:${esc(eq.id)}">${esc(eq.name)} · ${esc(db.gyms.find(g=>g.id===eq.gymId)?.name||'Other branch')}</option>`).join('')}</optgroup>`
+    : ownOptions;
   return `<article class="exercise-card" data-ex-card="${esc(ex.id)}">
     <div class="ex-title-row"><span class="ex-num">${ex.optional?'+':String(idx+1).padStart(2,'0')}</span><div class="grow"><div class="exercise-title">${esc(ex.name)}</div><div class="exercise-meta">${ex.optional?'1 OPTIONAL SET · MAX CLEAN REPS':`${ex.sets} SETS · ${ex.min}–${ex.max} REPS`} · ${ex.rir} RIR · ${timestr(ex.rest)}</div></div></div>
     <div class="ex-fields"><div><label for="equipment-${esc(ex.id)}" class="label">${ex.kind==='Machine'||ex.kind==='Cable'?'Machine / station':'Equipment'}</label><select class="equip-select" data-equip="${esc(ex.id)}" id="equipment-${esc(ex.id)}">${options}</select></div><button class="btn small" data-action="addMachine" data-exid="${esc(ex.id)}">+ New</button></div>
@@ -314,7 +331,7 @@ function workoutMatches(ex,query) {
   if(!term)return true;
   if(ex.name.toLowerCase().includes(term))return true;
   return db.equipment.some(eq=>
-    eq.exerciseId===ex.id && !eq.archived && (allBranches || eq.gymId===db.currentGymId)
+    eq.exerciseId===ex.id && !eq.archived
     && (`${eq.name} ${eq.notes||''} ${db.gyms.find(g=>g.id===eq.gymId)?.name||''}`).toLowerCase().includes(term)
   );
 }
@@ -393,7 +410,7 @@ function viewEquipment(){
    <input class="text-input" id="machineSearch" type="search" autocomplete="off" aria-label="Search exercises or machines" placeholder="Search exercise or machine" value="${esc(machineSearch)}">
    ${allBranches?'<p class="all-branch-notice">Select a specific branch to add equipment.</p>':''}
    <div id="equipmentResults">${renderEquipmentResults()}</div>
-   <p class="note">Matching specific machine names reuse previous weights across branches. Default machine names stay separate.</p>`;
+   <p class="note">Named machines appear in every branch's workout dropdown. Selecting one creates a local profile. Matching names share previous weights; Default machines remain separate.</p>`;
 }
 function viewSettings(){
   return `<div class="hero"><div><span class="kicker">Preferences & backup</span><h1>Keep control.</h1><p class="subtitle">Workout records remain locally available with optional cloud sync.</p></div></div>
@@ -671,7 +688,39 @@ function confirmDraftSet(exId,index){
   saveDB();
   refreshSetUI(ex);
 }
-function switchEquipment(exId, equipId){const ex=getEx(exId);const machines=getEquipList(exId);if(!ex||!machines.some(x=>x.id===equipId))return;const entry=getDraftEntry(ex);if(entry.equipId===equipId)return;if(entry.sets.some(set=>set.done===true||set.weightEdited===true||set.repsEdited===true)&&!confirm('Switching equipment clears the current entries for this exercise. Continue?')){render();return;}entry.equipId=equipId;entry.sets=preparedSets(ex,equipId);entry.equipmentManuallySelected=true;saveDB();render();}
+function switchEquipment(exId,selection){
+  const ex=getEx(exId);
+  if(!ex||allBranches)return;
+  const shared=selection.startsWith('shared:');
+  const source=shared
+    ? sharedMachineOptions(exId).find(eq=>eq.id===selection.slice(7))
+    : null;
+  if(shared&&!source)return;
+  const own=getEquipList(exId);
+  let target=shared
+    ? own.find(eq=>normalizeMachine(eq.name)===normalizeMachine(source.name))
+    : own.find(eq=>eq.id===selection);
+  if(!shared&&!target)return;
+  const entry=getDraftEntry(ex);
+  if(target&&entry.equipId===target.id)return;
+  if(entry.sets.some(isLoggedSet)&&!confirm('Switching equipment clears the current entries for this exercise. Continue?')){
+    render();
+    return;
+  }
+  if(!target){
+    target={
+      id:uid(),gymId:db.currentGymId,exerciseId:exId,
+      name:source.name,unit:equipmentUnit(source),
+      notes:source.notes||'',archived:false
+    };
+    db.equipment.push(target);
+  }
+  entry.equipId=target.id;
+  entry.sets=preparedSets(ex,target.id);
+  entry.equipmentManuallySelected=true;
+  saveDB();
+  render();
+}
 function saveSession(){if(allBranches){toast('Select a branch before logging workouts.');return;}if(!validWorkoutDate(workoutDate)){toast('Choose a valid workout date, not in the future.');return;}if(!hasChangedSets()){toast('Change a weight or rep count before saving.');return;}const draft=getDraft();const logs=[];for(const ex of EXERCISES.filter(x=>x.day===db.day)){const entry=draft.entries[ex.id];if(!entry)continue;const sets=entry.sets.filter(isLoggedSet).map(s=>({weightKg:fixedZeroWeight(ex)?0:toKg(s.weight,equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId))),reps:+s.reps}));if(sets.length)logs.push({exId:ex.id,equipId:entry.equipId,sets});}
   if(!logs.length){toast('Enter reps for at least one set.');return;}
   const planned=EXERCISES.filter(x=>x.day===db.day&&!x.optional).reduce((s,x)=>s+x.sets,0);
