@@ -80,6 +80,23 @@ function gymSwitch(){return `<div class="branch-switch"><svg xmlns="http://www.w
 function getEquipList(exId,gymId=db.currentGymId){return db.equipment.filter(x=>x.exerciseId===exId && x.gymId===gymId && !x.archived);}
 function ensureEquip(ex){let items=getEquipList(ex.id);if(!items.length){const x={id:uid(),gymId:db.currentGymId,exerciseId:ex.id,name:ex.kind==='Bodyweight'?'Bodyweight':ex.kind==='Barbell'?'Bar / rack':ex.kind==='Dumbbell'?'Dumbbell rack':'Default machine',unit:db.settings.unit,notes:'',archived:false};db.equipment.push(x);saveDB();items=[x];}return items;}
 function lastLog(exId,equipId){let winner=null;for(const s of db.sessions){const log=s.logs.find(x=>x.exId===exId && x.equipId===equipId);if(log&&(!winner||s.createdAt>winner.sessionCreatedAt))winner={...log,sessionDate:s.date,sessionDay:s.day,sessionCreatedAt:s.createdAt};}return winner;}
+const normalizeMachine = name => String(name||'').trim().replace(/\s+/g,' ').toLowerCase();
+const genericMachines = new Set(['default machine','default equipment','bar / rack','dumbbell rack','bodyweight']);
+function lastMatchingMachineLog(exId,equipId){
+  const selected=db.equipment.find(e=>e.id===equipId);
+  if(!selected)return null;
+  const own=lastLog(exId,equipId);
+  if(own)return {...own,isMatch:false,source:selected};
+  const name=normalizeMachine(selected.name);
+  if(!name||genericMachines.has(name))return null;
+  let best=null;
+  for(const candidate of db.equipment){
+    if(candidate.id===equipId||candidate.gymId===selected.gymId||candidate.exerciseId!==exId||candidate.archived||normalizeMachine(candidate.name)!==name)continue;
+    const previous=lastLog(exId,candidate.id);
+    if(previous&&(!best||previous.sessionCreatedAt>best.sessionCreatedAt))best={...previous,isMatch:true,source:candidate,sourceGym:db.gyms.find(g=>g.id===candidate.gymId)?.name||'Other branch'};
+  }
+  return best;
+}
 function draftKey(){return db.currentGymId + '|' + db.day;}
 function getDraft(){const key=draftKey();if(!db.drafts[key]) db.drafts[key]={createdAt:new Date().toISOString(),entries:{}};return db.drafts[key];}
 function preparedSets(ex,equipId){const previous=lastLog(ex.id,equipId);const unit=equipmentUnit(db.equipment.find(eq=>eq.id===equipId));return Array.from({length:ex.sets},(_,i)=>({weight:previous?.sets?.[i]?.weightKg==null?'':fromKg(previous.sets[i].weightKg,unit),reps:''}));}
