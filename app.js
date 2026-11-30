@@ -144,17 +144,50 @@ function exerciseCard(ex,idx){
     <div class="ex-footer"><span class="prior">${prev?`Last: ${prev.sets.map(s=>s.reps?`${displayWeight(s.weightKg,equipment)} × ${s.reps}`:'').filter(Boolean).join(', ')}`:'New equipment history'}</span>${ready?'<span class="ready">↑ First set reached rep target</span>':''}</div>
   </article>`;
 }
+
+function workoutMatches(ex,query) {
+  const term=query.trim().toLowerCase();
+  if(!term)return true;
+  if(ex.name.toLowerCase().includes(term))return true;
+  return db.equipment.some(eq=>
+    eq.exerciseId===ex.id && !eq.archived && (allBranches || eq.gymId===db.currentGymId)
+    && (`${eq.name} ${eq.notes||''} ${db.gyms.find(g=>g.id===eq.gymId)?.name||''}`).toLowerCase().includes(term)
+  );
+}
+function allBranchesExerciseCard(ex,idx) {
+  const equipment=db.equipment.filter(eq=>eq.exerciseId===ex.id&&!eq.archived);
+  const rows=equipment.map(eq=>{
+    const branch=db.gyms.find(g=>g.id===eq.gymId)?.name||'Unknown branch';
+    const last=lastLog(ex.id,eq.id);
+    const summary=last?last.sets.map(set=>set.reps?`${displayWeight(set.weightKg,eq)} × ${set.reps} reps`:'').filter(Boolean).join(' / '):'No saved sets';
+    return `<div class="all-branch-row"><div><strong>${esc(branch)}</strong><span>${esc(eq.name)}</span></div><div class="all-branch-load">${esc(summary)}</div></div>`;
+  });
+  return `<article class="exercise-card all-branch-card">
+    <div class="ex-title-row"><span class="ex-num">${ex.optional?'+':String(idx+1).padStart(2,'0')}</span>
+      <div class="grow"><div class="exercise-title">${esc(ex.name)}</div>
+      <div class="exercise-meta">${ex.optional?'OPTIONAL':`${ex.sets} SETS · ${ex.min}–${ex.max} REPS`} · ${ex.rir} RIR</div></div>
+    </div>
+    <div class="all-branch-records">${rows.length?rows.join(''):'<div class="machine-caption">No equipment added for this exercise.</div>'}</div>
+  </article>`;
+}
+function renderWorkoutResults() {
+  const matched=EXERCISES.map((ex,idx)=>({ex,idx})).filter(item=>item.ex.day===db.day && workoutMatches(item.ex,workoutSearch));
+  if(!matched.length)return '<div class="empty"><strong>No matching exercises or machines</strong>Try another search term.</div>';
+  return matched.map(({ex,idx})=>allBranches?allBranchesExerciseCard(ex,idx):exerciseCard(ex,idx)).join('');
+}
 function viewWorkout(){
   const dayExercises=EXERCISES.filter(ex=>ex.day===db.day);
-  const total=dayExercises.filter(x=>!x.optional).reduce((s,x)=>s+x.sets,0);
-  const completed=completedInDraft();
+  const total=dayExercises.filter(x=>!x.optional).reduce((sum,x)=>sum+x.sets,0);
+  const completed=allBranches?0:completedInDraft();
   return `<div class="hero"><div><span class="kicker">Workout log</span><h1>Build your record.</h1><p class="subtitle">Different branches. Separate machine histories.</p></div></div>
   ${gymSwitch()}
   <div class="day-picker">${DAYS.map(d=>{const c=EXERCISES.filter(x=>x.day===d&&!x.optional).reduce((sum,x)=>sum+x.sets,0);return `<button class="day-btn ${db.day===d?'selected':''}" data-action="day" data-day="${d}"><strong>Day ${d}</strong><small>${c} sets</small></button>`;}).join('')}</div>
-  <div class="session-overview"><div><strong>Day ${db.day} · ${gym().name.replace(/[<>&]/g,'')}</strong><div class="muted tiny">${prettyDate(today())} · ${dayExercises.filter(x=>!x.optional).length} exercises</div></div><span class="summary-chip" id="completeChip">${completed} / ${total} sets</span></div>
-  <div id="exerciseList">${dayExercises.map((ex,i)=>exerciseCard(ex,i)).join('')}</div>
-  <div class="form-actions"><button class="btn" data-action="clearDraft">Clear entries</button><button class="btn primary" data-action="saveSession">Save workout</button></div>
-  <p class="note">Weights are saved separately by branch and equipment. Enter repetitions to mark completed sets. Your draft saves automatically on this device.</p>`;
+  <div class="session-overview"><div><strong>Day ${db.day} · ${allBranches?'All branches':esc(gym().name)}</strong><div class="muted tiny">${prettyDate(today())} · ${dayExercises.filter(x=>!x.optional).length} exercises</div></div><span class="summary-chip" id="completeChip">${allBranches?'View only':`${completed} / ${total} sets`}</span></div>
+  <input class="text-input" id="workoutSearch" type="search" autocomplete="off" placeholder="Search exercise or machine" aria-label="Search exercises or machines" value="${esc(workoutSearch)}">
+  ${allBranches?'<p class="all-branch-notice">Viewing machine records from every gym. Select one branch to log a workout.</p>':''}
+  <div id="exerciseList">${renderWorkoutResults()}</div>
+  ${allBranches?'':`<div class="form-actions"><button class="btn" data-action="clearDraft">Clear entries</button><button class="btn primary" data-action="saveSession">Save workout</button></div>`}
+  <p class="note">${allBranches?'Read-only comparison. Select a branch to enter weights and save workouts.':'Weights are tracked per machine. Enter repetitions to complete sets. Your draft saves automatically.'}</p>`;
 }
 function viewHistory(){
  const filtered=db.sessions.filter(s=>s.gymId===db.currentGymId).slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
