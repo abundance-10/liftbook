@@ -292,6 +292,17 @@ for(let i=0;i<entry.sets.length;i++){
     set.baselineReps=ex.optional?'':String(ex.max);
     changed=true;
   }
+  // Adopt the latest matching machine's weight only for untouched suggestions.
+  // Never auto-confirm a set or overwrite manually entered workout values.
+  if(!fixedZeroWeight(ex)
+    && set.weightEdited!==true && set.repsEdited!==true
+    && set.changedByUser!==true && set.acknowledged!==true && set.done!==true
+    && sameDraftValue(set.weight,set.baselineWeight)
+    && !sameDraftValue(set.weight,suggested[i].weight)){
+    set.weight=suggested[i].weight;
+    set.baselineWeight=suggested[i].weight;
+    changed=true;
+  }
   if(fixedZeroWeight(ex) && (!sameDraftValue(set.weight,'0') || !sameDraftValue(set.baselineWeight,'0'))){
     set.weight='0';
     set.baselineWeight='0';
