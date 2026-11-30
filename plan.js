@@ -91,7 +91,7 @@
     return '<div class="lp-page">'
       +'<div class="lp-hero"><div><span class="kicker">YOUR TRAINING PROGRAM · VERSION '+VERSION+'</span>'
       +'<h1>Workout Plan</h1><p>3-Day Hypertrophy Routine · Body Part Split · Optimized Volume & Muscle Retention</p></div>'
-      +'<a class="btn primary lp-download" href="./workout-plan.pdf?v=28dark" download="Liftbook_Workout_Plan_v28.pdf">Download PDF</a></div>'
+      +'<a class="btn primary lp-download" href="./workout-plan.pdf?v=28dark2" download="Liftbook_Workout_Plan_v28.pdf">Download PDF</a></div>'
       +'<div class="lp-profile">'+PROFILE.map(function(row){
          return '<div class="lp-profile-cell"><span>'+attr(row[0])+'</span><strong>'+attr(row[1])+'</strong></div>';
        }).join('')+'</div>'
