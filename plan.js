@@ -87,6 +87,7 @@
   function attr(s) {
     return esc(s);
   }
+  function rirLabel(ex){return String(ex.rir).replace(/[–—‐−]/g,'-');}
   function cardRows(items){
     return items.map(function(row) {
       return '<article class="lp-muscle-row"><div class="lp-muscle-head"><strong>'+attr(row[0])+'</strong><span>'+attr(row[1])+'</span></div><p>'+attr(row[2])+'</p></article>';
@@ -122,7 +123,7 @@
           +group.exercises.map(function(ex){
             return '<div class="lp-ex"><strong class="lp-ex-name">'+attr(exerciseName(ex))+'</strong>'
               +'<strong class="lp-ex-dose">'+attr(dose(ex))+'</strong>'
-              +'<div class="lp-ex-info"><span>'+attr(ex.rir)+' RIR</span>'
+              +'<div class="lp-ex-info"><span>'+attr(rirLabel(ex))+' RIR</span>'
               +'<span>'+attr(ex.rest?'Rest: '+formatRest(ex.rest):'Optional challenge')+'</span></div></div>';
           }).join('')+'</section>';
       }).join('')+'</div>'
@@ -220,7 +221,7 @@
           p.rect(x,top-43,2.5,44,COLORS.accent);
           p.multiline(x+8,top-10,exerciseName(ex),7.4,COLORS.text,157,2,true,8.3);
           p.text(x+8,top-32,dose(ex),6.5,true,COLORS.accent);
-          p.text(x+8,top-40,ex.rir+' RIR',6.3,false,COLORS.muted);
+          p.text(x+8,top-40,rirLabel(ex)+' RIR',6.3,false,COLORS.muted);
           p.text(x+111,top-40,ex.rest?'Rest: '+formatRest(ex.rest):'Optional challenge',5.4,false,COLORS.muted);
         });
       });
@@ -234,9 +235,17 @@
         else p.multiline(x,190,row[1],6.9,COLORS.muted,264,4,false,10);
       });
       p.rect(27,75,541,72,COLORS.panel2);
-      p.text(39,128,'Weekly Session Volume',9.5,true,COLORS.text);
-      p.text(39,111,d.map(function(x){return 'Day '+x.day+': '+x.sets+' sets';}).join('    |    ')+'    |    Weekly total: 44 sets',7.6,true,COLORS.accent);
-      p.text(39,91,VOLUME_NOTE,8,false,COLORS.text);
+      p.text(39,133,'Weekly Session Volume',9.5,true,COLORS.text);
+      d.forEach(function(group,i){
+        const x=39+i*130;
+        p.rect(x,95,122,30,COLORS.panel);
+        p.text(x+5,114,'Day '+group.day,6.3,false,COLORS.soft);
+        p.text(x+5,102,group.sets+' sets',8.1,true,COLORS.accent);
+      });
+      p.rect(39+3*130,95,122,30,COLORS.panel);
+      p.text(39+3*130+5,114,'Weekly total',6.3,false,COLORS.soft);
+      p.text(39+3*130+5,102,'44 sets',8.1,true,COLORS.accent);
+      p.text(39,82,VOLUME_NOTE,7.6,false,COLORS.text);
       p.finish();
     }
     {
@@ -268,7 +277,7 @@
       column(307,'Additional Areas & Details',ADDITIONAL,26.9);
       p.rect(27,57,541,76,COLORS.panel2);
       p.text(39,117,'How to Read the Muscle Doses',8.8,true,COLORS.text);
-      GUIDE.forEach(function(s,i){p.text(39,103-i*9,s,6.75,false,COLORS.muted);});
+      GUIDE.forEach(function(s,i){p.text(39,107-i*9,s,6.55,false,COLORS.muted);});
       p.text(39,61,COVERAGE_NOTE,7,true,COLORS.accent);
       p.finish();
     }
