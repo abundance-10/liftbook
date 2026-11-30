@@ -436,6 +436,60 @@ function addGymModal(gymId=null){
   const old=db.gyms.find(g=>g.id===gymId);
   modal(`<form id="gymForm" data-edit-id="${esc(gymId||'')}"><h2>${old?'Rename gym':'Add gym branch'}</h2><p>Each branch gets its own equipment profiles.</p><label for="gymName">Branch name</label><input id="gymName" name="gymName" required maxlength="80" autocomplete="off" placeholder="e.g. Fitness First · KLCC" value="${esc(old?.name||'')}">${modalActions(old?'Save name':'Create branch')}</form>`);
 }
+function equipmentHasSavedWorkouts(eqId){
+  return db.sessions.some(session=>session.logs?.some(log=>log.equipId===eqId));
+}
+function equipmentHasChangedDraft(eqId){
+  return Object.values(db.drafts).some(draft=>Object.values(draft.entries||{}).some(entry=>
+    entry?.equipId===eqId&&entry.sets?.some(set=>
+      isLoggedSet(set)||set.weightEdited===true||set.repsEdited===true
+    )
+  ));
+}
+function clearEquipmentDrafts(eqId){
+  for(const draft of Object.values(db.drafts)){
+    for(const [exId,entry] of Object.entries(draft.entries||{})){
+      if(entry?.equipId===eqId)delete draft.entries[exId];
+    }
+  }
+}
+function manageMachineProfile(eqId,action,returnToHistory=false){
+  const equipment=db.equipment.find(eq=>eq.id===eqId);
+  if(!equipment||!['archive','delete'].includes(action))return false;
+  if(action==='delete'&&equipmentHasSavedWorkouts(eqId)){
+    toast('This machine has saved workouts. Archive it instead.');
+    return false;
+  }
+  if((action==='delete'||!equipment.archived)&&equipmentHasChangedDraft(eqId)){
+    toast('Save or clear unfinished workout entries first.');
+    return false;
+  }
+  const deleting=action==='delete';
+  const restoring=equipment.archived&&!deleting;
+  const message=deleting
+    ? 'Permanently delete '+equipment.name+'? This cannot be undone.'
+    : restoring?'Restore '+equipment.name+' to workouts?'
+      :'Archive '+equipment.name+'? Saved workout history stays available.';
+  if(!confirm(message))return false;
+  if(deleting){
+    clearEquipmentDrafts(eqId);
+    db.equipment=db.equipment.filter(eq=>eq.id!==eqId);
+  }else{
+    equipment.archived=!equipment.archived;
+    if(equipment.archived)clearEquipmentDrafts(eqId);
+  }
+  saveDB();
+  if(returnToHistory&&editingSession)renderSessionEditor();
+  else{closeModal();render();}
+  toast(deleting?'Machine deleted.':restoring?'Machine restored.':'Machine archived. History retained.');
+  return true;
+}
+function manageHistoryMachine(index,action){
+  if(!editingSession||!Number.isInteger(index)||!editingSession.logs[index])return;
+  try{captureSessionEditor();}
+  catch(error){toast(error.message);return;}
+  manageMachineProfile(editingSession.logs[index].equipId,action,true);
+}
 function machineModal(exId=null, eqId=null){
   const old=db.equipment.find(e=>e.id===eqId);
   const ex=old?.exerciseId||exId||UNIQUE_EXERCISES[0].id;
@@ -751,6 +805,14 @@ function handleClick(event){
   else if(a==='renameGym')addGymModal(button.dataset.gymid);
   else if(a==='addMachine'){if(allBranches){toast('Select a branch to add equipment.');return;}machineModal(button.dataset.exid);}
   else if(a==='editMachine')machineModal(null,button.dataset.eqid);
+  else if(a==='manageWorkoutMachine'){
+    const ex=getEx(button.dataset.exid);
+    if(ex&&!allBranches)machineModal(null,getDraftEntry(ex).equipId);
+  }
+  else if(a==='archiveMachine')manageMachineProfile(button.dataset.eqid,'archive');
+  else if(a==='deleteMachine')manageMachineProfile(button.dataset.eqid,'delete');
+  else if(a==='archiveHistoryMachine')manageHistoryMachine(Number(button.dataset.log),'archive');
+  else if(a==='deleteHistoryMachine')manageHistoryMachine(Number(button.dataset.log),'delete');
   else if(a==='viewSession'){const card=button.closest('.history-item');const detail=card?.querySelector('.history-detail');if(detail){detail.hidden=!detail.hidden;button.textContent=detail.hidden?'View':'Hide';button.setAttribute('aria-expanded',String(!detail.hidden));}}
   else if(a==='editSession')openSessionEditor(button.dataset.session);
   else if(a==='addHistorySet'||a==='removeHistorySet'||a==='removeHistoryExercise')changeSessionSets(a,Number(button.dataset.log),Number(button.dataset.set));
@@ -765,7 +827,6 @@ function handleClick(event){
   else if(a==='export')exportData();
   else if(a==='import')$('#importFile').click();
   else if(a==='deleteSession'){if(confirm('Delete this workout permanently?')){db.sessions=db.sessions.filter(x=>x.id!==button.dataset.session);saveDB();render();toast('Workout deleted.');}}
-  else if(a==='archiveMachine'){const eq=db.equipment.find(x=>x.id===button.dataset.eqid);if(eq&&confirm('Archive this machine? Its history remains saved.')){eq.archived=true;const remaining=getEquipList(eq.exerciseId,eq.gymId);if(!remaining.length){const ex=getEx(eq.exerciseId);db.equipment.push({id:uid(),gymId:eq.gymId,exerciseId:eq.exerciseId,name:ex.kind==='Machine'?'Default machine':'Default equipment',unit:db.settings.unit,notes:'',archived:false});}saveDB();closeModal();render();}}
   else if(a==='clearAll'){const answer=prompt('Type DELETE to permanently erase local workout data');if(answer==='DELETE'){db=initialDB();saveDB();tab='workout';render(true);toast('All local records erased.');}}
 }
 function handleChange(event){const target=event.target;if(target.dataset.editEquipment!==undefined){switchSessionEquipment(Number(target.dataset.editEquipment),target.value);return;}if(target.id==='editSessionDay'&&editingSession){try{captureSessionEditor();renderSessionEditor();}catch(err){toast(err.message);}return;}if(target.id==='workoutDate'){if(validWorkoutDate(target.value)){workoutDate=target.value;workoutDateCustomized=workoutDate!==today();render();}else{target.value=workoutDate;toast('Choose a valid workout date, not in the future.');}return;}if(target.id==='gymSelect'){if(tab==='history'){if(target.value===ALL_BRANCHES||db.gyms.some(g=>g.id===target.value))historyBranchSelection=target.value;}else if(target.value===ALL_BRANCHES){allBranches=true;}else if(db.gyms.some(g=>g.id===target.value)){allBranches=false;db.currentGymId=target.value;saveDB();}render();return;}if(target.id==='unitSelect'){const next=target.value;if(next!== 'kg' && next !== 'lb')return; db.settings.unit=next;saveDB();render();return;}
