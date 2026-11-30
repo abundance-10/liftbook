@@ -148,8 +148,16 @@ function isLoggedSet(set){
 function isValidReps(value){
   return value==='' || (Number.isInteger(+value)&&+value>=0&&+value<=99);
 }
-function getDraftEntry(ex){const d=getDraft();const equipments=ensureEquip(ex);let entry=d.entries[ex.id];if(!entry || !equipments.some(x=>x.id===entry.equipId)) {
-  entry={equipId:equipments[0].id,sets:preparedSets(ex,equipments[0].id)};d.entries[ex.id]=entry;saveDB();
+function getDraftEntry(ex){const d=getDraft();const equipments=ensureEquip(ex);let entry=d.entries[ex.id];
+const preferred=equipments.find(eq=>!genericMachines.has(normalizeMachine(eq.name)))||equipments[0];
+if(!entry || !equipments.some(x=>x.id===entry.equipId)) {
+  entry={equipId:preferred.id,sets:preparedSets(ex,preferred.id)};d.entries[ex.id]=entry;saveDB();
+}else{
+  const selected=equipments.find(eq=>eq.id===entry.equipId);
+  const manuallyEdited=entry.sets?.some(set=>set.weightEdited===true||set.repsEdited===true||set.done===true);
+  if(!entry.equipmentManuallySelected&&genericMachines.has(normalizeMachine(selected?.name))&&preferred.id!==selected.id&&!manuallyEdited){
+    entry.equipId=preferred.id;entry.sets=preparedSets(ex,preferred.id);saveDB();
+  }
 }
 let changed=false;
 for(const set of entry.sets){
@@ -513,7 +521,7 @@ function changeReps(exId,i,delta){
   saveDB();
   refreshSetUI(ex);
 }
-function switchEquipment(exId, equipId){const ex=getEx(exId);const machines=getEquipList(exId);if(!ex||!machines.some(x=>x.id===equipId))return;const entry=getDraftEntry(ex);if(entry.equipId===equipId)return;if(entry.sets.some(set=>set.done===true||set.weightEdited===true||set.repsEdited===true)&&!confirm('Switching equipment clears the current entries for this exercise. Continue?')){render();return;}entry.equipId=equipId;entry.sets=preparedSets(ex,equipId);saveDB();render();}
+function switchEquipment(exId, equipId){const ex=getEx(exId);const machines=getEquipList(exId);if(!ex||!machines.some(x=>x.id===equipId))return;const entry=getDraftEntry(ex);if(entry.equipId===equipId)return;if(entry.sets.some(set=>set.done===true||set.weightEdited===true||set.repsEdited===true)&&!confirm('Switching equipment clears the current entries for this exercise. Continue?')){render();return;}entry.equipId=equipId;entry.sets=preparedSets(ex,equipId);entry.equipmentManuallySelected=true;saveDB();render();}
 function saveSession(){if(allBranches){toast('Select a branch before logging workouts.');return;}if(!validWorkoutDate(workoutDate)){toast('Choose a valid workout date, not in the future.');return;}const draft=getDraft();const logs=[];for(const ex of EXERCISES.filter(x=>x.day===db.day)){const entry=draft.entries[ex.id];if(!entry)continue;const sets=entry.sets.filter(isLoggedSet).map(s=>({weightKg:toKg(s.weight,equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId))),reps:+s.reps}));if(sets.length)logs.push({exId:ex.id,equipId:entry.equipId,sets});}
   if(!logs.length){toast('Enter reps for at least one set.');return;}
   const planned=EXERCISES.filter(x=>x.day===db.day&&!x.optional).reduce((s,x)=>s+x.sets,0);
