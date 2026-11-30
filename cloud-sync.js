@@ -5,6 +5,7 @@
   const API = 'https://ezkajlxtbsadyitkapqn.supabase.co';
   const PUBLIC_KEY = 'sb_publishable_MVAt72wMQAfYupM1Hy2fMg_sZZJ8VqH';
   const AUTH_STORE = 'liftbook.auth.v1';
+  const RECOVERY_REDIRECT = 'https://abundance-10.github.io/liftbook/';
   const SHADOW_PREFIX = 'liftbook.cloud.shadow.v1.';
   const TOMBSTONE = {_deleted:true};
   const TYPES = ['gym','equipment','session','draft'];
@@ -16,6 +17,24 @@
   let timer = null;
   let lastSuccess = '';
   let lastError = '';
+  let resetRequestOpen = false;
+  let resetNotice = '';
+
+  // Read Supabase's short-lived recovery token, then remove it from the URL.
+  // Keep recovery tokens in memory, never in local storage or workout backups.
+  function readRecoveryRedirect() {
+    if (!window.location.hash.startsWith('#')) return null;
+    const parameters = new URLSearchParams(window.location.hash.slice(1));
+    const isRecovery = parameters.get('type') === 'recovery';
+    const expiredLink = parameters.get('error_code') === 'otp_expired';
+    if (!isRecovery && !expiredLink) return null;
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    const token = isRecovery ? parameters.get('access_token') : null;
+    return token
+      ? {token, email:'', validating:true, error:''}
+      : {token:null, email:'', validating:false, error:'Reset link expired or invalid. Request another email.'};
+  }
+  let recovery = readRecoveryRedirect();
 
   function readAuth() {
     try {
@@ -33,6 +52,20 @@
   }
   function safeText(text) {
     return String(text == null ? '' : text).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  // Recovery requests must use the emailed token, not any saved login.
+  async function recoveryApi(path, method, body, token) {
+    let response;
+    try {
+      response=await fetch(API+path,{
+        method,cache:'no-store',
+        headers:{apikey:PUBLIC_KEY,'Content-Type':'application/json',Authorization:'Bearer '+token},
+        body:body===undefined?undefined:JSON.stringify(body)
+      });
+    } catch (_) { throw new Error('Network unavailable. Try again online.'); }
+    const data=await response.json().catch(()=>null);
+    if(!response.ok)throw new Error(data?.message||data?.msg||data?.error_description||'Reset link expired or invalid.');
+    return data;
   }
   async function callApi(path, method, body, bearer, retry) {
     if (bearer !== false && auth && Date.now() > (auth.expires_at_ms || 0)-90000 && path !== '/auth/v1/token?grant_type=refresh_token') {
@@ -151,11 +184,12 @@
     }
   }
   function schedule() {
-    if (!auth || applying) return;
+    if (!auth || applying || recovery || resetRequestOpen) return;
     if (timer) clearTimeout(timer);
     timer=setTimeout(()=>{timer=null;syncNow();},1400);
   }
   async function syncNow() {
+    if (recovery || resetRequestOpen) return;
     if (!auth || !navigator.onLine) { setStatus(); return; }
     if (inFlight) { runAgain=true; return; }
     inFlight=true;
@@ -236,7 +270,37 @@
     }
   }
   function statusPanel() {
-    if(!auth) {
+    if(recovery){
+      let body;
+      if(recovery.error){
+        body='<p class="warning">'+safeText(recovery.error)+'</p>'
+          +'<button class="btn primary" data-cloud="forgotPassword">Request a new link</button>';
+      }else if(recovery.validating){
+        body='<p>Checking your password reset link...</p>';
+      }else{
+        body='<p>Set a new password for <strong>'+safeText(recovery.email)+'</strong>.</p>'
+          +'<form id="cloudSetPasswordForm">'
+          +'<label class="label" for="cloudNewPassword">New password</label>'
+          +'<input id="cloudNewPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters">'
+          +'<label class="label" for="cloudConfirmPassword">Confirm new password</label>'
+          +'<input id="cloudConfirmPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="Repeat new password">'
+          +'<div class="card-actions"><button class="btn primary" type="submit">Update password</button></div></form>';
+      }
+      return '<section class="panel sync-panel" id="cloudPanel"><h2>Reset Cloud Sync password</h2>'
+        +body+'<div id="cloudMsg" role="status"></div></section>';
+    }
+    if(resetRequestOpen){
+      return '<section class="panel sync-panel" id="cloudPanel"><h2>Forgot password</h2>'
+        +'<p>Enter your Liftbook Cloud Sync email address.</p>'
+        +'<form id="cloudResetRequestForm">'
+        +'<label class="label" for="cloudResetEmail">Email</label>'
+        +'<input id="cloudResetEmail" type="email" required autocomplete="email" value="'+safeText(auth?.user?.email||'')+'" placeholder="you@example.com">'
+        +'<div class="card-actions"><button class="btn primary" type="submit">Send reset link</button>'
+        +'<button class="btn" type="button" data-cloud="backToLogin">Back</button></div></form>'
+        +(resetNotice?'<p class="note">'+safeText(resetNotice)+'</p>':'')
+        +'<div id="cloudMsg" role="status"></div></section>';
+    }
+    if(!auth){
       return '<section class="panel sync-panel" id="cloudPanel"><h2>Cloud Sync</h2>'
         +'<p>Use the same email on your PC and iPhone.</p>'
         +'<form id="cloudLoginForm">'
@@ -244,6 +308,8 @@
         +'<label class="label" for="cloudPassword">Password</label><input id="cloudPassword" type="password" minlength="6" required autocomplete="current-password" placeholder="At least 6 characters">'
         +'<div class="card-actions"><button class="btn primary" name="mode" value="login" type="submit">Sign in</button>'
         +'<button class="btn" name="mode" value="signup" type="submit">Create Liftbook login</button></div></form>'
+        +'<div class="card-actions"><button class="btn" data-cloud="forgotPassword">Forgot password?</button></div>'
+        +(resetNotice?'<p class="note">'+safeText(resetNotice)+'</p>':'')
         +'<p class="note">Signup may require email confirmation. Never share your password.</p>'
         +'<div id="cloudMsg" role="status"></div></section>';
     }
@@ -252,7 +318,9 @@
       +'<p><strong>'+safeText(auth.user.email)+'</strong></p>'
       +'<div class="sync-state">'+safeText(state)+'</div>'
       +'<div class="card-actions"><button class="btn primary" data-cloud="sync">Sync now</button>'
-      +'<button class="btn" data-cloud="logout">Sign out</button></div>'
+      +'<button class="btn" data-cloud="logout">Sign out</button>'
+      +'<button class="btn" data-cloud="forgotPassword">Reset password</button></div>'
+      +(resetNotice?'<p class="note">'+safeText(resetNotice)+'</p>':'')
       +'<p class="note">Workouts, branches, equipment, and draft sets sync automatically. '
       +'Your workout data stays available offline. Changes saved while offline sync after reconnecting.</p>'
       +'<div id="cloudMsg" role="status"></div></section>';
@@ -306,7 +374,63 @@
     const box=document.querySelector('#cloudMsg');
     if(box)box.textContent=message;
   }
+  async function validateRecoveryLink() {
+    if(!recovery?.token)return;
+    try{
+      const user=await recoveryApi('/auth/v1/user','GET',undefined,recovery.token);
+      if(!user?.id||!user?.email)throw new Error('Invalid recovery session');
+      recovery.email=user.email;
+      recovery.validating=false;
+    }catch(error){
+      recovery={token:null,email:'',validating:false,error:'Reset link expired or invalid. Request another email.'};
+    }
+    setStatus();
+  }
+  async function requestPasswordReset(email) {
+    const button=document.querySelector('#cloudResetRequestForm button[type=submit]');
+    if(button)button.disabled=true;
+    try{
+      await callApi('/auth/v1/recover?redirect_to='+encodeURIComponent(RECOVERY_REDIRECT),'POST',{email},false,false);
+      resetNotice='If that email has a Liftbook account, a reset link will arrive shortly. Check spam too.';
+      setStatus();
+    }catch(error){setMessage(errorString(error));}
+    finally{
+      const current=document.querySelector('#cloudResetRequestForm button[type=submit]');
+      if(current)current.disabled=false;
+    }
+  }
+  async function updateRecoveryPassword(password) {
+    const button=document.querySelector('#cloudSetPasswordForm button[type=submit]');
+    if(button)button.disabled=true;
+    try{
+      await recoveryApi('/auth/v1/user','PUT',{password},recovery.token);
+      recovery=null;
+      resetRequestOpen=false;
+      resetNotice='Password updated. Sign in with your new password.';
+      // Do not automatically change accounts or merge local workout records.
+      render();
+    }catch(error){setMessage(errorString(error));}
+    finally{
+      const current=document.querySelector('#cloudSetPasswordForm button[type=submit]');
+      if(current)current.disabled=false;
+    }
+  }
   document.addEventListener('submit',event=>{
+    if(event.target.id==='cloudResetRequestForm'){
+      event.preventDefault();
+      requestPasswordReset(document.querySelector('#cloudResetEmail').value.trim());
+      return;
+    }
+    if(event.target.id==='cloudSetPasswordForm'){
+      event.preventDefault();
+      if(!recovery?.token||recovery.validating)return;
+      const password=document.querySelector('#cloudNewPassword').value;
+      const confirm=document.querySelector('#cloudConfirmPassword').value;
+      if(password.length<8){setMessage('Use at least 8 characters.');return;}
+      if(password!==confirm){setMessage('Passwords do not match.');return;}
+      updateRecoveryPassword(password);
+      return;
+    }
     if(event.target.id!=='cloudLoginForm')return;
     event.preventDefault();
     const mode=event.submitter && event.submitter.value==='signup'?'signup':'login';
@@ -316,6 +440,20 @@
     const button=event.target.closest('[data-cloud]');
     if(!button)return;
     const action=button.dataset.cloud;
+    if(action==='forgotPassword'){
+      recovery=null;
+      resetRequestOpen=true;
+      resetNotice='';
+      tab='settings';
+      render();
+      return;
+    }
+    if(action==='backToLogin'){
+      resetRequestOpen=false;
+      resetNotice='';
+      render();
+      return;
+    }
     if(action==='sync'){syncNow();return;}
     if(action==='logout'){
       if(!confirm('Sign out of cloud sync? Local workouts will remain on this device.'))return;
@@ -329,8 +467,14 @@
   window.addEventListener('online',()=>{setStatus();syncNow();});
   window.addEventListener('offline',setStatus);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow();});
-  setInterval(()=>{if(auth&&!document.hidden)syncNow();},30000);
+  setInterval(()=>{if(auth&&!recovery&&!resetRequestOpen&&!document.hidden)syncNow();},30000);
   window.liftbookCloud={renderStatus,syncNow};
-  renderStatus();
-  if(auth) syncNow();
+  if(recovery){
+    tab='settings';
+    render(true);
+    if(recovery.token)validateRecoveryLink();
+  }else{
+    renderStatus();
+    if(auth)syncNow();
+  }
 })();
