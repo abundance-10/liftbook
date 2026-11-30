@@ -17,6 +17,8 @@
   let timer = null;
   let lastSuccess = '';
   let lastError = '';
+  let sessionNotice = '';
+  let sessionEmailHint = '';
   let resetRequestOpen = false;
   let resetNotice = '';
 
@@ -49,6 +51,9 @@
   }
   function errorString(error) {
     return error && error.message ? error.message : 'Connection failed';
+  }
+  function invalidRefreshToken(error) {
+    return /invalid refresh token|refresh token not found|refresh token already used|refresh token has expired/i.test(errorString(error));
   }
   function safeText(text) {
     return String(text == null ? '' : text).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -93,10 +98,27 @@
   async function refreshAuth() {
     if (!auth || !auth.refresh_token) throw new Error('Sign in to enable syncing.');
     const prev=auth;
-    const result=await callApi('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:prev.refresh_token},false,false);
-    if (!result || !result.access_token) {
+    let result;
+    try {
+      result=await callApi('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:prev.refresh_token},false,false);
+    } catch(error) {
+      if (!invalidRefreshToken(error)) throw error;
+      // A different browser tab may already have rotated the token.
+      const latest=readAuth();
+      if(latest && latest.user.id===prev.user.id && latest.refresh_token!==prev.refresh_token){
+        auth=latest;
+        return;
+      }
+      sessionEmailHint=prev.user.email||'';
+      sessionNotice='Cloud Sync session expired. Sign in again to resume syncing. Local workouts remain saved.';
       storeAuth(null);
-      throw new Error('Session expired. Sign in again.');
+      throw new Error('Cloud Sync session expired. Sign in again.');
+    }
+    if (!result || !result.access_token) {
+      sessionEmailHint=prev.user.email||'';
+      sessionNotice='Cloud Sync session expired. Sign in again to resume syncing. Local workouts remain saved.';
+      storeAuth(null);
+      throw new Error('Cloud Sync session expired. Sign in again.');
     }
     acceptAuth(result);
   }
@@ -104,6 +126,8 @@
     const user=result.user || auth && auth.user;
     if (!result.access_token || !result.refresh_token || !user || !user.id) throw new Error('Authentication was incomplete');
     storeAuth({access_token:result.access_token,refresh_token:result.refresh_token,user:{id:user.id,email:user.email||''},expires_at_ms:Date.now()+((result.expires_in||3600)*1000)});
+    sessionNotice='';
+    sessionEmailHint='';
   }
   function shadowKey() { return SHADOW_PREFIX+auth.user.id; }
   function readShadow() {
@@ -304,11 +328,12 @@
       return '<section class="panel sync-panel" id="cloudPanel"><h2>Cloud Sync</h2>'
         +'<p>Use the same email on your PC and iPhone.</p>'
         +'<form id="cloudLoginForm">'
-        +'<label class="label" for="cloudEmail">Email</label><input id="cloudEmail" type="email" required autocomplete="username" placeholder="you@example.com">'
+        +'<label class="label" for="cloudEmail">Email</label><input id="cloudEmail" type="email" required autocomplete="username" value="'+safeText(sessionEmailHint)+'" placeholder="you@example.com">'
         +'<label class="label" for="cloudPassword">Password</label><input id="cloudPassword" type="password" minlength="6" required autocomplete="current-password" placeholder="At least 6 characters">'
         +'<div class="card-actions"><button class="btn primary" name="mode" value="login" type="submit">Sign in</button>'
         +'<button class="btn" name="mode" value="signup" type="submit">Create Liftbook login</button></div></form>'
         +'<div class="card-actions"><button class="btn" data-cloud="forgotPassword">Forgot password?</button></div>'
+        +(sessionNotice?'<p class="note">'+safeText(sessionNotice)+'</p>':'')
         +(resetNotice?'<p class="note">'+safeText(resetNotice)+'</p>':'')
         +'<p class="note">Signup may require email confirmation. Never share your password.</p>'
         +'<div id="cloudMsg" role="status"></div></section>';
@@ -459,7 +484,7 @@
       if(!confirm('Sign out of cloud sync? Local workouts will remain on this device.'))return;
       const token=auth&&auth.access_token;
       // Sign out locally even when offline; do not erase personal records.
-      storeAuth(null);lastError='';lastSuccess='';render();
+      storeAuth(null);sessionNotice='';sessionEmailHint='';lastError='';lastSuccess='';render();
       if(token)fetch(API+'/auth/v1/logout',{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+token}}).catch(()=>{});
     }
   });
