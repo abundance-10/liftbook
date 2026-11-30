@@ -15,6 +15,7 @@
   let runAgain = false;
   let applying = false;
   let timer = null;
+  let syncDeferred = false;
   let lastSuccess = '';
   let lastError = '';
   let sessionNotice = '';
@@ -207,6 +208,10 @@
       await callApi('/rest/v1/liftbook_records?on_conflict=user_id,record_type,record_id','POST',part);
     }
   }
+  function hasFocusedEditor() {
+    const element=document.activeElement;
+    return !!(element?.isConnected && element.matches?.('input, textarea, select, [contenteditable="true"]'));
+  }
   function schedule() {
     if (!auth || applying || recovery || resetRequestOpen) return;
     if (timer) clearTimeout(timer);
@@ -215,11 +220,16 @@
   async function syncNow() {
     if (recovery || resetRequestOpen) return;
     if (!auth || !navigator.onLine) { setStatus(); return; }
+    if (hasFocusedEditor()) { syncDeferred=true; setStatus(); return; }
     if (inFlight) { runAgain=true; return; }
+    syncDeferred=false;
     inFlight=true;
     setStatus();
     try {
       const remote=await remoteRecords();
+      // The user may start typing while the network request is running.
+      // Retry later instead of rebuilding the page or replacing draft inputs.
+      if (hasFocusedEditor()) { syncDeferred=true; return; }
       const prior=readShadow();
       const remoteMap={};
       for (const row of remote) {
@@ -338,7 +348,7 @@
         +'<p class="note">Signup may require email confirmation. Never share your password.</p>'
         +'<div id="cloudMsg" role="status"></div></section>';
     }
-    const state=!navigator.onLine?'Offline, saving on device':inFlight?'Syncing':lastError?'Sync problem: '+lastError:lastSuccess?'Synced '+new Date(lastSuccess).toLocaleTimeString():'Ready to sync';
+    const state=!navigator.onLine?'Offline, saving on device':syncDeferred?'Sync waiting until you finish typing':inFlight?'Syncing':lastError?'Sync problem: '+lastError:lastSuccess?'Synced '+new Date(lastSuccess).toLocaleTimeString():'Ready to sync';
     return '<section class="panel sync-panel" id="cloudPanel"><h2>Cloud Sync</h2>'
       +'<p><strong>'+safeText(auth.user.email)+'</strong></p>'
       +'<div class="sync-state">'+safeText(state)+'</div>'
@@ -355,7 +365,11 @@
       const root=document.querySelector('#view');
       if(root) {
         const panel=root.querySelector('#cloudPanel');
-        if(panel) panel.outerHTML=statusPanel();
+        if(panel && panel.contains(document.activeElement)) {
+          // Never replace a sign-in, password or email field while typing.
+          const state=panel.querySelector('.sync-state');
+          if(state)state.textContent=syncDeferred?'Sync waiting until you finish typing':inFlight?'Syncing':lastError?'Sync problem: '+lastError:lastSuccess?'Synced '+new Date(lastSuccess).toLocaleTimeString():'Ready to sync';
+        } else if(panel) panel.outerHTML=statusPanel();
         else {
           const first=root.querySelector('.panel');
           if(first) first.insertAdjacentHTML('beforebegin',statusPanel());
@@ -364,7 +378,7 @@
     }
     const chip=document.querySelector('#cloudStatusInline');
     if(chip) {
-      chip.textContent=!auth?'Cloud sync off':!navigator.onLine?'Offline':lastError?'Sync issue':inFlight?'Syncing':'Cloud sync on';
+      chip.textContent=!auth?'Cloud sync off':!navigator.onLine?'Offline':syncDeferred?'Sync pending':lastError?'Sync issue':inFlight?'Syncing':'Cloud sync on';
     }
   }
   function renderStatus() {
@@ -487,6 +501,14 @@
       storeAuth(null);sessionNotice='';sessionEmailHint='';lastError='';lastSuccess='';render();
       if(token)fetch(API+'/auth/v1/logout',{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+token}}).catch(()=>{});
     }
+  });
+  document.addEventListener('focusout',()=>{
+    if(!syncDeferred)return;
+    setTimeout(()=>{
+      if(hasFocusedEditor() || !syncDeferred)return;
+      syncDeferred=false;
+      syncNow();
+    },250);
   });
   window.addEventListener('liftbook:data-saved',schedule);
   window.addEventListener('online',()=>{setStatus();syncNow();});
