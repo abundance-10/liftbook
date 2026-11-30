@@ -99,6 +99,18 @@ let workoutSearch='';
 let allBranches=false;
 const ALL_BRANCHES='__all_branches__';
 let historyBranchSelection=ALL_BRANCHES;
+const HISTORY_OPEN_KEY='liftbook.history.open.v1';
+function loadExpandedHistory(){
+  try{
+    const ids=JSON.parse(localStorage.getItem(HISTORY_OPEN_KEY)||'[]');
+    return new Set(Array.isArray(ids)?ids.filter(id=>typeof id==='string'):[]);
+  }catch(error){return new Set();}
+}
+const expandedHistorySessions=loadExpandedHistory();
+function saveExpandedHistory(){
+  try{localStorage.setItem(HISTORY_OPEN_KEY,JSON.stringify([...expandedHistorySessions]));}
+  catch(error){console.warn('Could not save History view state',error);}
+}
 let workoutDate=today();
 let workoutDateCustomized=false;
 function validWorkoutDate(date) {
@@ -398,7 +410,7 @@ function viewHistory(){
  return `<div class="hero"><div><span class="kicker">Training history</span><h1>Your progress.</h1><p class="subtitle">Review previous loads across your gym branches.</p></div></div>${gymSwitch()}
  <div class="tile-grid"><div class="tile"><div class="value">${filtered.length}</div><div class="unit">Workouts</div></div><div class="tile"><div class="value">${totalSets}</div><div class="unit">Sets logged</div></div><div class="tile"><div class="value">${new Set(filtered.map(s=>s.date)).size}</div><div class="unit">Training days</div></div></div>
  <div class="section-bar"><h2>Saved workouts</h2></div>
- ${filtered.length?filtered.map(s=>`<article class="history-item" data-history-card="${esc(s.id)}"><div class="history-item-header"><div class="history-item-meta"><strong>${historyBranchSelection===ALL_BRANCHES?esc(db.gyms.find(g=>g.id===s.gymId)?.name||'Unknown branch')+' · ':''}Day ${s.day} · ${prettyDate(s.date)}</strong><div class="muted tiny">${s.logs.length} exercises · ${s.logs.reduce((n,x)=>n+x.sets.length,0)} sets</div></div><div class="history-card-actions"><button type="button" class="btn small" data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="false" aria-controls="history-detail-${esc(s.id)}">View</button><button type="button" class="btn small primary" data-action="editSession" data-session="${esc(s.id)}">Edit</button><button type="button" class="btn small danger" data-action="deleteSession" data-session="${esc(s.id)}">Delete</button></div></div><div class="history-detail" id="history-detail-${esc(s.id)}" hidden>${s.logs.map(log=>{const ex=getEx(log.exId);const machine=db.equipment.find(m=>m.id===log.equipId);return `<div class="history-ex"><strong>${esc(ex?.name||log.exId)}</strong><div>${esc(machine?.name||'Equipment')} · ${log.sets.map((set,i)=>`Set ${i+1}: ${displayWeight(set.weightKg,machine)} × ${set.reps}${set.rir!=null && set.rir!==''?` · ${esc(set.rir)} RIR`:''}`).join(' | ')}</div></div>`;}).join('')}</div></article>`).join(''):'<div class="empty"><strong>No workouts here yet</strong>Save a workout to start tracking this branch.</div>'}
+ ${filtered.length?filtered.map(s=>{const expanded=expandedHistorySessions.has(s.id);return `<article class="history-item" data-history-card="${esc(s.id)}"><div class="history-item-header"><div class="history-item-meta"><strong>${historyBranchSelection===ALL_BRANCHES?esc(db.gyms.find(g=>g.id===s.gymId)?.name||'Unknown branch')+' · ':''}Day ${s.day} · ${prettyDate(s.date)}</strong><div class="muted tiny">${s.logs.length} exercises · ${s.logs.reduce((n,x)=>n+x.sets.length,0)} sets</div></div><div class="history-card-actions"><button type="button" class="btn small" data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="history-detail-${esc(s.id)}">${expanded?'Hide':'View'}</button><button type="button" class="btn small primary" data-action="editSession" data-session="${esc(s.id)}">Edit</button><button type="button" class="btn small danger" data-action="deleteSession" data-session="${esc(s.id)}">Delete</button></div></div><div class="history-detail" id="history-detail-${esc(s.id)}" ${expanded?'':'hidden'}>${s.logs.map(log=>{const ex=getEx(log.exId);const machine=db.equipment.find(m=>m.id===log.equipId);return `<div class="history-ex"><strong>${esc(ex?.name||log.exId)}</strong><div>${esc(machine?.name||'Equipment')} · ${log.sets.map((set,i)=>`Set ${i+1}: ${displayWeight(set.weightKg,machine)} × ${set.reps}${set.rir!=null && set.rir!==''?` · ${esc(set.rir)} RIR`:''}`).join(' | ')}</div></div>`;}).join('')}</div></article>`;}).join(''):'<div class="empty"><strong>No workouts here yet</strong>Save a workout to start tracking this branch.</div>'}
  <p class="note">Choose All branches to see every saved workout together.</p>`;
 }
 
@@ -837,7 +849,18 @@ function handleClick(event){
   }
   else if(a==='archiveHistoryMachine')manageHistoryMachine(Number(button.dataset.log),'archive');
   else if(a==='deleteHistoryMachine')manageHistoryMachine(Number(button.dataset.log),'delete');
-  else if(a==='viewSession'){const card=button.closest('.history-item');const detail=card?.querySelector('.history-detail');if(detail){detail.hidden=!detail.hidden;button.textContent=detail.hidden?'View':'Hide';button.setAttribute('aria-expanded',String(!detail.hidden));}}
+  else if(a==='viewSession'){
+    const card=button.closest('.history-item');
+    const detail=card?.querySelector('.history-detail');
+    if(detail){
+      detail.hidden=!detail.hidden;
+      button.textContent=detail.hidden?'View':'Hide';
+      button.setAttribute('aria-expanded',String(!detail.hidden));
+      if(detail.hidden)expandedHistorySessions.delete(button.dataset.session);
+      else expandedHistorySessions.add(button.dataset.session);
+      saveExpandedHistory();
+    }
+  }
   else if(a==='editSession')openSessionEditor(button.dataset.session);
   else if(a==='addHistorySet'||a==='removeHistorySet'||a==='removeHistoryExercise')changeSessionSets(a,Number(button.dataset.log),Number(button.dataset.set));
   else if(a==='addHistoryExercise')addSessionExercise();
@@ -850,8 +873,8 @@ function handleClick(event){
   else if(a==='saveSession')saveSession();
   else if(a==='export')exportData();
   else if(a==='import')$('#importFile').click();
-  else if(a==='deleteSession'){if(confirm('Delete this workout permanently?')){db.sessions=db.sessions.filter(x=>x.id!==button.dataset.session);saveDB();render();toast('Workout deleted.');}}
-  else if(a==='clearAll'){const answer=prompt('Type DELETE to permanently erase local workout data');if(answer==='DELETE'){db=initialDB();saveDB();tab='workout';render(true);toast('All local records erased.');}}
+  else if(a==='deleteSession'){if(confirm('Delete this workout permanently?')){db.sessions=db.sessions.filter(x=>x.id!==button.dataset.session);expandedHistorySessions.delete(button.dataset.session);saveExpandedHistory();saveDB();render();toast('Workout deleted.');}}
+  else if(a==='clearAll'){const answer=prompt('Type DELETE to permanently erase local workout data');if(answer==='DELETE'){db=initialDB();expandedHistorySessions.clear();saveExpandedHistory();saveDB();tab='workout';render(true);toast('All local records erased.');}}
 }
 function handleChange(event){const target=event.target;if(target.dataset.editEquipment!==undefined){switchSessionEquipment(Number(target.dataset.editEquipment),target.value);return;}if(target.id==='editSessionDay'&&editingSession){try{captureSessionEditor();renderSessionEditor();}catch(err){toast(err.message);}return;}if(target.id==='workoutDate'){if(validWorkoutDate(target.value)){workoutDate=target.value;workoutDateCustomized=workoutDate!==today();render();}else{target.value=workoutDate;toast('Choose a valid workout date, not in the future.');}return;}if(target.id==='gymSelect'){if(tab==='history'){if(target.value===ALL_BRANCHES||db.gyms.some(g=>g.id===target.value))historyBranchSelection=target.value;}else if(target.value===ALL_BRANCHES){allBranches=true;}else if(db.gyms.some(g=>g.id===target.value)){allBranches=false;db.currentGymId=target.value;saveDB();}render();return;}if(target.id==='unitSelect'){const next=target.value;if(next!== 'kg' && next !== 'lb')return; db.settings.unit=next;saveDB();render();return;}
  if(target.dataset.equip){switchEquipment(target.dataset.equip,target.value);return;}
@@ -912,7 +935,14 @@ document.addEventListener('click',handleClick);
 document.addEventListener('change',handleChange);
 document.addEventListener('input',handleInput);
 document.addEventListener('submit',handleSubmit);
-$('#importFile').addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;try{if(file.size>20*1024*1024)throw new Error('Backup too large');const input=JSON.parse(await file.text());const valid=validateBackup(input);if(!confirm(`Replace local data with this backup containing ${valid.sessions.length} workouts?`))return;db=valid;saveDB();tab='workout';render(true);toast('Backup imported.');}catch(err){toast(`Import failed: ${err.message}`);}finally{event.target.value='';}});
-window.addEventListener('storage',e=>{if(e.key===KEY){db=loadDB();render();}});
+$('#importFile').addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;try{if(file.size>20*1024*1024)throw new Error('Backup too large');const input=JSON.parse(await file.text());const valid=validateBackup(input);if(!confirm(`Replace local data with this backup containing ${valid.sessions.length} workouts?`))return;db=valid;expandedHistorySessions.clear();saveExpandedHistory();saveDB();tab='workout';render(true);toast('Backup imported.');}catch(err){toast(`Import failed: ${err.message}`);}finally{event.target.value='';}});
+window.addEventListener('storage',e=>{
+  if(e.key===KEY){db=loadDB();render();}
+  else if(e.key===HISTORY_OPEN_KEY){
+    expandedHistorySessions.clear();
+    for(const id of loadExpandedHistory())expandedHistorySessions.add(id);
+    if(tab==='history')render();
+  }
+});
 render();
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Offline install unavailable',err)));}
