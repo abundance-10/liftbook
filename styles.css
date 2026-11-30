@@ -691,6 +691,21 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
 }
 .history-item-meta{flex:1;min-width:160px}
 .history-item-meta strong{display:block;font-size:13px;line-height:1.4}
+.history-title-toggle{
+  display:block;
+  width:100%;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  text-align:left;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.history-title-toggle .tiny{display:block}
+.history-title-toggle:hover strong,.history-title-toggle:focus-visible strong{text-decoration:underline}
+.history-title-toggle:focus-visible{outline:2px solid var(--accent,#65b9fb);outline-offset:4px;border-radius:3px}
 .history-card-actions{
   display:flex;
   align-items:center;
