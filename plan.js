@@ -9,7 +9,7 @@
   ];
   const RULES=[
     ['Progressive Overload','Increase weight once the first set reaches the upper rep limit'],
-    ['Nutritional Support','150-160 g protein daily. Start near a 300 kcal deficit. Review progress every 2-3 weeks.']
+    ['Nutritional Support',['150-160 g protein daily.','Start near a 300 kcal deficit.','Review progress every 2-3 weeks.']]
   ];
   const PRIMARY=[
     ['Front delts','2 + shared','2 overhead press; chest pressing assists'],
@@ -90,12 +90,11 @@
     const d=days(),total=d.reduce(function(n,x){return n+x.sets;},0);
     return '<div class="lp-page">'
       +'<div class="lp-hero"><div><span class="kicker">YOUR TRAINING PROGRAM · VERSION '+VERSION+'</span>'
-      +'<h1>Workout Plan</h1><p>3-Day Hypertrophy Routine · Body Part Split · Optimized Volume & Muscle Retention</p></div>'
+      +'<h1>Workout Plan</h1></div>'
       +'<a class="btn primary lp-download" href="./workout-plan.pdf?v=28dark2" download="Liftbook_Workout_Plan_v28.pdf">Download PDF</a></div>'
       +'<div class="lp-profile">'+PROFILE.map(function(row){
          return '<div class="lp-profile-cell"><span>'+attr(row[0])+'</span><strong>'+attr(row[1])+'</strong></div>';
        }).join('')+'</div>'
-      +'<div class="lp-section-head"><h2>Weekly Training Routine</h2><span>3 days / week</span></div>'
       +'<div class="lp-days">'+d.map(function(group){
         return '<section class="lp-day"><header><strong>DAY '+group.day+'</strong><span>'+group.sets+' working sets</span></header>'
           +group.exercises.map(function(ex){
@@ -104,19 +103,21 @@
           }).join('')+'</section>';
       }).join('')+'</div>'
       +'<section class="lp-rules"><h2>Key Execution & Progression Rules</h2><div class="lp-rule-grid">'+RULES.map(function(row){
-         return '<div><strong>'+attr(row[0])+'</strong><p>'+attr(row[1])+'</p></div>';
+         const lines=Array.isArray(row[1])?row[1]:[row[1]];
+         return '<div><strong>'+attr(row[0])+'</strong><div class="lp-rule-lines">'+lines.map(function(line){return '<p>'+attr(line)+'</p>';}).join('')+'</div></div>';
        }).join('')+'</div></section>'
       +'<section class="lp-volume"><h2>Weekly Session Volume</h2>'
       +'<div class="lp-volume-grid">'+d.map(function(x){return '<div><span>Day '+x.day+'</span><strong>'+x.sets+' sets</strong></div>';}).join('')
       +'<div><span>Weekly total</span><strong>'+total+' sets</strong></div></div>'
       +'<p>'+total+' working sets | +1 optional pull-up set</p></section>'
+      +'<div class="lp-page-number"><span>Liftbook · Version '+VERSION+'</span><span>Page 1 of 2</span></div>'
       +'<div class="lp-section-head"><h2>Weekly Muscle Coverage</h2><span>Head to toe</span></div>'
       +'<p class="lp-intro">Direct working sets, shared stimulus and accessory muscle coverage.</p>'
-      +'<div class="lp-muscle-cols"><section class="lp-muscle-col"><h3>Primary Muscle Areas</h3>'+cardRows(PRIMARY)+'</section>'
-      +'<section class="lp-muscle-col"><h3>Additional Areas & Details</h3>'+cardRows(ADDITIONAL)+'</section></div>'
+      +'<div class="lp-muscle-cols"><section class="lp-muscle-col"><h3>Primary Muscle Areas</h3><div class="lp-muscle-columns"><span>Muscle Area</span><span>Weekly Exposure</span></div>'+cardRows(PRIMARY)+'</section>'
+      +'<section class="lp-muscle-col"><h3>Additional Areas & Details</h3><div class="lp-muscle-columns"><span>Muscle Area</span><span>Weekly Exposure</span></div>'+cardRows(ADDITIONAL)+'</section></div>'
       +'<section class="lp-guide"><h2>How to Read the Muscle Doses</h2>'+GUIDE.map(function(item){return '<p>'+attr(item)+'</p>';}).join('')
       +'<strong>44 weekly working sets during cutting; monitor strength and recovery.</strong></section>'
-      +'<p class="lp-foot">Liftbook · 3-Day Hypertrophy & Recomp Plan · Version '+VERSION+'</p>'
+      +'<div class="lp-page-number"><span>Liftbook · Version '+VERSION+'</span><span>Page 2 of 2</span></div>'
       +'</div>';
   }
   function createPdf() {
@@ -162,15 +163,15 @@
       p.rect(27,765,541,61,COLORS.navy);
       p.rect(27,765,4,61,COLORS.accent);
       p.text(40,799,title,16,true,COLORS.text);
-      p.text(40,782,sub,8,false,COLORS.soft);
+      if(sub)p.text(40,782,sub,8,false,COLORS.soft);
       p.text(490,800,'v'+VERSION,8,true,COLORS.accent);
       p.line(28,39,567,39,COLORS.line);
-      p.text(29,25,'LIFTBOOK  |  WORKOUT PLAN  |  VERSION '+VERSION,7,false,COLORS.muted);
+      p.text(29,25,'LIFTBOOK  |  VERSION '+VERSION,7,false,COLORS.muted);
       p.text(514,25,'PAGE '+pageNum+' / 2',7,false,COLORS.muted);
     }
     {
       const p=page(), d=days(),colW=173;
-      heading(p,'3-DAY HYPERTROPHY ROUTINE','Body Part Split  |  Optimized Volume & Muscle Retention  |  3 DAYS / WEEK',1);
+      heading(p,'WORKOUT PLAN','',1);
       PROFILE.forEach(function(row,i){
         const x=27+i*182;
         p.rect(x,706,colW,47,COLORS.panel);
@@ -197,7 +198,8 @@
       RULES.forEach(function(row,i){
         const x=i===0?39:324;
         p.text(x,206,row[0],7.7,true,COLORS.accent);
-        p.multiline(x,190,row[1],6.9,COLORS.muted,i===0?264:227,4,false,10);
+        if(Array.isArray(row[1]))row[1].forEach(function(line,j){p.text(x,190-j*10,line,6.9,false,COLORS.muted);});
+        else p.multiline(x,190,row[1],6.9,COLORS.muted,264,4,false,10);
       });
       p.rect(27,75,541,72,COLORS.panel2);
       p.text(39,128,'WEEKLY SESSION VOLUME',9.5,true,COLORS.text);
@@ -220,16 +222,18 @@
       function column(x,title,rows,rowH){
         p.text(x,684,title.toUpperCase(),9.2,true,COLORS.accent);
         p.line(x,678,x+258,678,COLORS.line);
+        p.text(x+7,664,'MUSCLE AREA',6.5,true,COLORS.soft);
+        p.text(x+180,664,'WEEKLY EXPOSURE',5.95,true,COLORS.soft);
         rows.forEach(function(row,i){
-          const top=671-i*rowH;
+          const top=651-i*rowH;
           p.rect(x,top-rowH+2,258,rowH-1,i%2===0?COLORS.panel:COLORS.bg);
           p.text(x+7,top-11,row[0],6.9,true,COLORS.text);
           p.multiline(x+180,top-11,row[1],6.0,COLORS.accent,68,2,true,7);
           p.multiline(x+7,top-22,row[2],6.0,COLORS.muted,242,2,false,7.1);
         });
       }
-      column(27,'Primary Muscle Areas',PRIMARY,32.4);
-      column(307,'Additional Areas & Details',ADDITIONAL,27.6);
+      column(27,'Primary Muscle Areas',PRIMARY,31.1);
+      column(307,'Additional Areas & Details',ADDITIONAL,26.9);
       p.rect(27,57,541,76,COLORS.panel2);
       p.text(39,117,'HOW TO READ THE MUSCLE DOSES',8.8,true,COLORS.text);
       GUIDE.forEach(function(s,i){p.text(39,103-i*9,s,6.75,false,COLORS.muted);});
