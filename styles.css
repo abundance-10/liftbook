@@ -208,3 +208,27 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
  .workout-date-row{padding:9px;gap:7px}
  .workout-date-row input[type="date"]{min-width:0;width:56%;font-size:12px}
 }
+
+/* The routine PDF is a separate, downloadable document. */
+.program-pdf-panel .card-actions a{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ text-decoration:none;
+ min-height:37px;
+}
+.workout-pdf-access{
+ display:flex;
+ align-items:center;
+ justify-content:flex-end;
+ flex-wrap:wrap;
+ gap:13px;
+ margin:6px 2px 9px;
+ font-size:12px;
+ font-weight:700;
+}
+.workout-pdf-access a{color:#9dd1ff;text-decoration:underline;text-underline-offset:3px}
+.workout-pdf-access a:hover{color:#cfeaff}
+@media(max-width:375px){
+ .workout-pdf-access{gap:10px;font-size:11px}
+}
