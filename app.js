@@ -196,7 +196,7 @@ function viewWorkout(){
   <div class="day-picker">${DAYS.map(d=>{const c=EXERCISES.filter(x=>x.day===d&&!x.optional).reduce((sum,x)=>sum+x.sets,0);return `<button class="day-btn ${db.day===d?'selected':''}" data-action="day" data-day="${d}"><strong>Day ${d}</strong><small>${c} sets</small></button>`;}).join('')}</div>
   <div class="session-overview"><div><strong>Day ${db.day} · ${allBranches?'All branches':esc(gym().name)}</strong><div class="muted tiny">${prettyDate(workoutDate)} · ${dayExercises.filter(x=>!x.optional).length} exercises</div></div><span class="summary-chip" id="completeChip">${allBranches?'View only':`${completed} / ${total} sets`}</span></div>
   ${allBranches?'':`<div class="workout-date-row"><label for="workoutDate">Workout date</label><input id="workoutDate" type="date" max="${today()}" value="${esc(workoutDate)}" aria-label="Workout date"></div>`}
-  <div class="workout-pdf-access"><a href="./workout-plan.pdf?v=28" target="_blank" rel="noopener">View workout PDF</a><a href="./workout-plan.pdf?v=28" download="Liftbook_Workout_Plan_v28.pdf">Download PDF</a></div>
+  <div class="workout-pdf-access"><button type="button" class="plan-link" data-action="viewPlan">View workout PDF</button><a href="./workout-plan.pdf?v=28" download="Liftbook_Workout_Plan_v28.pdf">Download PDF</a></div>
   <input class="text-input" id="workoutSearch" type="search" autocomplete="off" placeholder="Search exercise or machine" aria-label="Search exercises or machines" value="${esc(workoutSearch)}">
   ${allBranches?'<p class="all-branch-notice">Viewing machine records from every gym. Select one branch to log a workout.</p>':''}
   <div id="exerciseList">${renderWorkoutResults()}</div>
@@ -250,7 +250,7 @@ function viewSettings(){
     <section class="panel program-pdf-panel"><h2>Workout Plan PDF</h2>
       <p>Version 28 | 3 days | 44 weekly working sets.</p>
       <div class="card-actions">
-        <a class="btn primary" href="./workout-plan.pdf?v=28" target="_blank" rel="noopener" aria-label="View workout plan PDF">View PDF</a>
+        <button type="button" class="btn primary" data-action="viewPlan" aria-label="View workout plan inside Liftbook">View in Liftbook</button>
         <a class="btn" href="./workout-plan.pdf?v=28" download="Liftbook_Workout_Plan_v28.pdf" aria-label="Download workout plan PDF">Download PDF</a>
       </div>
       <p class="note">Keep this PDF separately. Future routine changes will update the app and downloadable plan together.</p>
@@ -258,6 +258,58 @@ function viewSettings(){
     <div class="panel"><h2>About your plan</h2><div class="stat-row"><span>Working sets per week</span><span class="value">${getSetCount()} + 1 optional</span></div><div class="stat-row"><span>Workout days</span><span class="value">3</span></div><div class="stat-row"><span>Routine source</span><span class="value">Your v28 PDF</span></div><p>Your plan includes rep ranges, RIR targets, and rest times. These defaults don't change when you log a session.</p><button class="btn small" data-action="help">Install on iPhone</button></div>
     <div class="panel"><h2>Danger zone</h2><p>Delete all branches, machines, and history from this device.</p><button class="btn danger" data-action="clearAll">Erase all data</button></div>`;
 }
+
+let planViewerMode='pdf';
+const PLAN_PDF_URL='./workout-plan.pdf?v=28';
+const PLAN_DOWNLOAD_NAME='Liftbook_Workout_Plan_v28.pdf';
+function planRestLabel(seconds) {
+  return seconds ? (seconds%60===0 ? seconds/60+' min' : seconds+' sec') : 'As needed';
+}
+function planReadableContent() {
+  return DAYS.map(day=>{
+    const items=EXERCISES.filter(ex=>ex.day===day);
+    return '<section class="plan-day-block"><h3>Day '+day+'</h3>'
+      +'<div class="plan-day-items">'
+      +items.map(ex=>'<div class="plan-exercise-row"><strong>'+esc(ex.name)+'</strong>'
+        +'<span>'+esc(ex.optional?'1 optional set · max clean reps':ex.sets+' sets × '+ex.min+'–'+ex.max+' reps')
+        +' · '+esc(ex.rir)+' RIR · Rest: '+esc(planRestLabel(ex.rest))+'</span></div>').join('')
+      +'</div></section>';
+  }).join('')+'<p class="note">The PDF view includes weekly muscle coverage and execution notes.</p>';
+}
+function renderPlanViewer() {
+  const root=$('#planViewerRoot');
+  if(!root)return;
+  root.innerHTML=`<section class="plan-viewer-shell" role="dialog" aria-modal="true" aria-labelledby="planViewerTitle">
+    <div class="plan-viewer-top">
+      <button class="plan-back" type="button" data-action="closePlan" aria-label="Close workout plan">← Back</button>
+      <div class="plan-viewer-title"><strong id="planViewerTitle">Workout Plan</strong><small>Version 28</small></div>
+      <a class="btn small plan-download" href="${PLAN_PDF_URL}" download="${PLAN_DOWNLOAD_NAME}">Download PDF</a>
+    </div>
+    <div class="plan-viewer-modes" aria-label="Plan display format">
+      <button class="plan-mode ${planViewerMode==='pdf'?'selected':''}" type="button" data-action="planPdf" aria-pressed="${planViewerMode==='pdf'}">PDF view</button>
+      <button class="plan-mode ${planViewerMode==='text'?'selected':''}" type="button" data-action="planText" aria-pressed="${planViewerMode==='text'}">Readable view</button>
+    </div>
+    <div class="plan-viewer-body">
+    ${planViewerMode==='pdf'
+      ? '<iframe class="plan-pdf-frame" title="Workout plan version 28 PDF" src="'+PLAN_PDF_URL+'#view=FitH" loading="eager"></iframe><p class="plan-reader-hint">If PDF pages do not scroll on iPhone, choose Readable view.</p>'
+      : '<div class="plan-readable">'+planReadableContent()+'</div>'}
+    </div>
+  </section>`;
+}
+function openPlanViewer() {
+  planViewerMode='pdf';
+  document.body.classList.add('plan-viewer-open');
+  renderPlanViewer();
+  $('#planViewerRoot')?.querySelector('[data-action="closePlan"]')?.focus();
+}
+function closePlanViewer() {
+  const root=$('#planViewerRoot');
+  if(root)root.innerHTML='';
+  document.body.classList.remove('plan-viewer-open');
+  const button=document.querySelector('[data-action="viewPlan"]');
+  if(button)button.focus();
+}
+
 function render(resetScroll=false){
   const view=$('#view');
   view.innerHTML=tab==='workout'?viewWorkout():tab==='history'?viewHistory():tab==='equipment'?viewEquipment():viewSettings();
@@ -337,6 +389,10 @@ function handleClick(event){
   else if(a==='editMachine')machineModal(null,button.dataset.eqid);
   else if(a==='closeModal')closeModal();
   else if(a==='help')showHelp();
+  else if(a==='viewPlan')openPlanViewer();
+  else if(a==='closePlan')closePlanViewer();
+  else if(a==='planPdf'){planViewerMode='pdf';renderPlanViewer();}
+  else if(a==='planText'){planViewerMode='text';renderPlanViewer();}
   else if(a==='clearDraft'){if(allBranches)return;if(confirm('Clear entered reps and weights for this day?')){delete db.drafts[draftKey()];saveDB();render();toast('Draft cleared.');}}
   else if(a==='saveSession')saveSession();
   else if(a==='export')exportData();
@@ -397,6 +453,7 @@ function handleSubmit(event){const form=event.target;if(form.id==='gymForm'){eve
   }
 }
 document.addEventListener('click',handleClick);
+document.addEventListener('keydown',event=>{if(event.key==='Escape' && document.body.classList.contains('plan-viewer-open'))closePlanViewer();});
 document.addEventListener('change',handleChange);
 document.addEventListener('input',handleInput);
 document.addEventListener('submit',handleSubmit);
