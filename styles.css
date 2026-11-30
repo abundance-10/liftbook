@@ -169,3 +169,42 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
   color:#eff6ff;
   font-variant-numeric:tabular-nums;
 }
+
+/* Backdated workout logging. Defaults to the current local date. */
+.workout-date-row{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ margin:10px 0 12px;
+ padding:10px 13px;
+ border:1px solid var(--line);
+ background:var(--surface);
+ border-radius:12px;
+}
+.workout-date-row label{
+ font-size:12px;
+ color:var(--muted);
+ font-weight:700;
+}
+.workout-date-row input[type="date"]{
+ flex:0 0 auto;
+ min-width:142px;
+ max-width:60%;
+ padding:7px 9px;
+ color:var(--ink);
+ background:#102137;
+ border:1px solid #38526f;
+ border-radius:9px;
+ font:inherit;
+ font-size:13px;
+ color-scheme:dark;
+}
+.workout-date-row input[type="date"]:focus-visible{
+ outline:2px solid #75baff;
+ outline-offset:2px;
+}
+@media(max-width:370px){
+ .workout-date-row{padding:9px;gap:7px}
+ .workout-date-row input[type="date"]{min-width:0;width:56%;font-size:12px}
+}
