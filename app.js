@@ -459,7 +459,7 @@ function saveEditedSession(){
   editingMachineNames={};
   closeModal();
   render();
-  toast('Saved workout updated. All history retained.');
+  toast('Workout changes saved.');
 }
 
 function showHelp(){modal(`<h2>Install Liftbook on iPhone</h2><p>After hosting these files on an HTTPS website, open its link in Safari.</p><div class="help-step"><span class="stepnum">1</span><span>Open the hosted app in <strong>Safari</strong> on your iPhone.</span></div><div class="help-step"><span class="stepnum">2</span><span>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</span></div><div class="help-step"><span class="stepnum">3</span><span>Open <strong>Liftbook</strong> from your Home Screen. It works offline after installation.</span></div><div class="help-step"><span class="stepnum">4</span><span>Create a gym branch, then identify each machine. Your logged weights stay separate.</span></div><div class="warning">Records stay in local browser storage. Export backups regularly. Hosting is required for installation.</div><button class="btn full" data-action="closeModal">Close</button>`);}
