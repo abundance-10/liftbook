@@ -291,7 +291,7 @@ function saveSession(){if(allBranches){toast('Select a branch before logging wor
   const completed=logs.filter(x=>x.exId!=='pull-up-optional').reduce((s,x)=>s+x.sets.length,0);
   if(completed<planned&&!confirm(`Only ${completed} of ${planned} planned sets are logged. Save this partial workout?`))return;
   db.sessions.push({id:uid(),gymId:db.currentGymId,day:db.day,date:today(),createdAt:new Date().toISOString(),logs});
-  delete db.drafts[draftKey()];saveDB();tab='history';render(true);toast('Workout saved to this device.');
+  delete db.drafts[draftKey()];saveDB();historyBranchSelection=ALL_BRANCHES;tab='history';render(true);toast('Workout saved to this device.');
 }
 function exportData(){const data={app:'Liftbook',exportedAt:new Date().toISOString(),...db};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const link=document.createElement('a');const url=URL.createObjectURL(blob);link.href=url;link.download=`liftbook-backup-${today()}.json`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),12000);toast('Backup ready. Save it in Files.');}
 function validateBackup(raw){
