@@ -163,10 +163,12 @@ function fillEmptyNamedMachineDrafts(equipment){
 }
 function draftKey(){return db.currentGymId + '|' + db.day;}
 function getDraft(){const key=draftKey();if(!db.drafts[key]) db.drafts[key]={createdAt:new Date().toISOString(),entries:{}};return db.drafts[key];}
+const FIXED_ZERO_WEIGHT_EXERCISES=new Set(['pull-up-optional','hanging-raise']);
+function fixedZeroWeight(ex){return FIXED_ZERO_WEIGHT_EXERCISES.has(ex?.id);}
 function preparedSets(ex,equipId){
   const previous=lastMatchingMachineLog(ex.id,equipId);
   const unit=equipmentUnit(db.equipment.find(eq=>eq.id===equipId));
-  const firstWeight=previous?.sets?.[0]?.weightKg==null?'':fromKg(previous.sets[0].weightKg,unit);
+  const firstWeight=fixedZeroWeight(ex)?'0':previous?.sets?.[0]?.weightKg==null?'':fromKg(previous.sets[0].weightKg,unit);
   return Array.from({length:ex.sets},(_,i)=>({
     weight:firstWeight,
     reps:ex.optional?'':String(ex.max),
@@ -234,6 +236,12 @@ for(let i=0;i<entry.sets.length;i++){
     set.baselineReps=ex.optional?'':String(ex.max);
     changed=true;
   }
+  if(fixedZeroWeight(ex) && (!sameDraftValue(set.weight,'0') || !sameDraftValue(set.baselineWeight,'0'))){
+    set.weight='0';
+    set.baselineWeight='0';
+    set.weightEdited=false;
+    changed=true;
+  }
 }
 if(changed)saveDB();
 if(sameStandardEquipment(equipments.find(eq=>eq.id===entry.equipId)?.name,ex.id)){
@@ -275,6 +283,10 @@ function exerciseHistoryMarkup(exId){
     </div>`).join('')}
   </details>`;
 }
+function workoutWeightControl(ex,set,index,unit,targetUnit){
+  const fixed=fixedZeroWeight(ex);
+  return `<div class="weight-stepper reps-stepper ${fixed?'fixed-weight':''}"><input type="number" inputmode="decimal" min="0" step="0.25" aria-label="${esc(ex.name)} set ${index+1} ${targetUnit==='kg'?'kilograms':'pounds'}" placeholder="${targetUnit}" data-set-input="weight" data-unit="${targetUnit}" data-exid="${esc(ex.id)}" data-i="${index}" value="${fixed?'0.00':esc(inputWeight(set.weight,unit,targetUnit))}" ${fixed?'readonly title="Bodyweight: always 0.00"':''}>${fixed?'':`<div class="weight-arrows reps-arrows"><button type="button" data-action="stepWeight" data-unit="${targetUnit}" data-dir="1" data-exid="${esc(ex.id)}" data-i="${index}" aria-label="Increase ${esc(ex.name)} set ${index+1} ${targetUnit} by 0.25">▲</button><button type="button" data-action="stepWeight" data-unit="${targetUnit}" data-dir="-1" data-exid="${esc(ex.id)}" data-i="${index}" aria-label="Decrease ${esc(ex.name)} set ${index+1} ${targetUnit} by 0.25">▼</button></div>`}</div>`;
+}
 function exerciseCard(ex,idx){
   const entry=getDraftEntry(ex);
   const machines=getEquipList(ex.id);
@@ -292,7 +304,7 @@ function exerciseCard(ex,idx){
     <div class="ex-fields"><div><label for="equipment-${esc(ex.id)}" class="label">${ex.kind==='Machine'||ex.kind==='Cable'?'Machine / station':'Equipment'}</label><select class="equip-select" data-equip="${esc(ex.id)}" id="equipment-${esc(ex.id)}">${options}</select></div><button class="btn small" data-action="addMachine" data-exid="${esc(ex.id)}">+ New</button></div>
     <div class="machine-caption"><strong>${esc(machineInfo)}</strong></div>${equipment?.notes?`<div class="machine-notes">${esc(equipment.notes)}</div>`:""}${allHistory}
     <div class="set-table"><div class="set-head"><span>Set</span><span>kg</span><span>Reps</span><span>lb</span></div>
-    ${entry.sets.map((set,i)=>`<div class="set-line ${isLoggedSet(set)?'complete':''}" data-set-row="${i}"><button type="button" class="set-n set-confirm ${isLoggedSet(set)?'confirmed':''}" data-action="confirmSet" data-exid="${esc(ex.id)}" data-i="${i}" aria-pressed="${isLoggedSet(set)}" aria-label="${isLoggedSet(set)?'Unconfirm':'Confirm'} ${esc(ex.name)} set ${i+1}" title="Tap to confirm this set">${i+1}</button><div class="weight-stepper reps-stepper"><input type="number" inputmode="decimal" min="0" step="0.25" aria-label="${esc(ex.name)} set ${i+1} kilograms" placeholder="kg" data-set-input="weight" data-unit="kg" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(set.weight,unit,'kg'))}"><div class="weight-arrows reps-arrows"><button type="button" data-action="stepWeight" data-unit="kg" data-dir="1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Increase ${esc(ex.name)} set ${i+1} kg by 0.25">▲</button><button type="button" data-action="stepWeight" data-unit="kg" data-dir="-1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Decrease ${esc(ex.name)} set ${i+1} kg by 0.25">▼</button></div></div><div class="reps-stepper"><input type="number" inputmode="numeric" min="0" max="99" step="1" aria-label="${esc(ex.name)} set ${i+1} repetitions" placeholder="${ex.optional?'Reps':ex.max}" data-set-input="reps" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(set.reps)}"><div class="reps-arrows"><button type="button" data-action="stepReps" data-dir="1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Increase repetitions for ${esc(ex.name)} set ${i+1}">▲</button><button type="button" data-action="stepReps" data-dir="-1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Decrease repetitions for ${esc(ex.name)} set ${i+1}">▼</button></div></div><div class="weight-stepper reps-stepper"><input type="number" inputmode="decimal" min="0" step="0.25" aria-label="${esc(ex.name)} set ${i+1} pounds" placeholder="lb" data-set-input="weight" data-unit="lb" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(set.weight,unit,'lb'))}"><div class="weight-arrows reps-arrows"><button type="button" data-action="stepWeight" data-unit="lb" data-dir="1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Increase ${esc(ex.name)} set ${i+1} lb by 0.25">▲</button><button type="button" data-action="stepWeight" data-unit="lb" data-dir="-1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Decrease ${esc(ex.name)} set ${i+1} lb by 0.25">▼</button></div></div></div>`).join('')}</div>
+    ${entry.sets.map((set,i)=>`<div class="set-line ${isLoggedSet(set)?'complete':''}" data-set-row="${i}"><button type="button" class="set-n set-confirm ${isLoggedSet(set)?'confirmed':''}" data-action="confirmSet" data-exid="${esc(ex.id)}" data-i="${i}" aria-pressed="${isLoggedSet(set)}" aria-label="${isLoggedSet(set)?'Unconfirm':'Confirm'} ${esc(ex.name)} set ${i+1}" title="Tap to confirm this set">${i+1}</button>${workoutWeightControl(ex,set,i,unit,'kg')}<div class="reps-stepper"><input type="number" inputmode="numeric" min="0" max="99" step="1" aria-label="${esc(ex.name)} set ${i+1} repetitions" placeholder="${ex.optional?'Reps':ex.max}" data-set-input="reps" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(set.reps)}"><div class="reps-arrows"><button type="button" data-action="stepReps" data-dir="1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Increase repetitions for ${esc(ex.name)} set ${i+1}">▲</button><button type="button" data-action="stepReps" data-dir="-1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Decrease repetitions for ${esc(ex.name)} set ${i+1}">▼</button></div></div>${workoutWeightControl(ex,set,i,unit,'lb')}</div>`).join('')}</div>
     <div class="ex-footer"><span class="prior">${prev?`Last: ${prev.sets.map(s=>s.reps?`${displayWeight(s.weightKg,equipment)} × ${s.reps}`:'').filter(Boolean).join(', ')}`:'New equipment history'}</span>${ready?'<span class="ready">↑ First set reached rep target</span>':''}</div>
   </article>`;
 }
@@ -559,6 +571,10 @@ function updateSetInput(target){
   if(!ex||!['weight','reps'].includes(field)||!(i>=0&&i<ex.sets))return;
   const entry=getDraftEntry(ex);
   const value=target.value;
+  if(field==='weight'&&fixedZeroWeight(ex)){
+    target.value='0.00';
+    return;
+  }
   if(field==='reps'&&!isValidReps(value))return;
   const current=entry.sets[i];
   if(field==='weight'){
@@ -617,7 +633,7 @@ function refreshSetUI(ex){
 }
 function changeWeight(exId,i,unit,delta){
   const ex=getEx(exId);
-  if(!ex||!Number.isInteger(i)||i<0||i>=ex.sets||!['kg','lb'].includes(unit)||![-1,1].includes(delta))return;
+  if(!ex||fixedZeroWeight(ex)||!Number.isInteger(i)||i<0||i>=ex.sets||!['kg','lb'].includes(unit)||![-1,1].includes(delta))return;
   const input=$('[data-ex-card="'+exId+'"] [data-set-row="'+i+'"] [data-set-input="weight"][data-unit="'+unit+'"]');
   if(!input)return;
   const previous=input.value===''?0:Number(input.value);
@@ -656,7 +672,7 @@ function confirmDraftSet(exId,index){
   refreshSetUI(ex);
 }
 function switchEquipment(exId, equipId){const ex=getEx(exId);const machines=getEquipList(exId);if(!ex||!machines.some(x=>x.id===equipId))return;const entry=getDraftEntry(ex);if(entry.equipId===equipId)return;if(entry.sets.some(set=>set.done===true||set.weightEdited===true||set.repsEdited===true)&&!confirm('Switching equipment clears the current entries for this exercise. Continue?')){render();return;}entry.equipId=equipId;entry.sets=preparedSets(ex,equipId);entry.equipmentManuallySelected=true;saveDB();render();}
-function saveSession(){if(allBranches){toast('Select a branch before logging workouts.');return;}if(!validWorkoutDate(workoutDate)){toast('Choose a valid workout date, not in the future.');return;}if(!hasChangedSets()){toast('Change a weight or rep count before saving.');return;}const draft=getDraft();const logs=[];for(const ex of EXERCISES.filter(x=>x.day===db.day)){const entry=draft.entries[ex.id];if(!entry)continue;const sets=entry.sets.filter(isLoggedSet).map(s=>({weightKg:toKg(s.weight,equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId))),reps:+s.reps}));if(sets.length)logs.push({exId:ex.id,equipId:entry.equipId,sets});}
+function saveSession(){if(allBranches){toast('Select a branch before logging workouts.');return;}if(!validWorkoutDate(workoutDate)){toast('Choose a valid workout date, not in the future.');return;}if(!hasChangedSets()){toast('Change a weight or rep count before saving.');return;}const draft=getDraft();const logs=[];for(const ex of EXERCISES.filter(x=>x.day===db.day)){const entry=draft.entries[ex.id];if(!entry)continue;const sets=entry.sets.filter(isLoggedSet).map(s=>({weightKg:fixedZeroWeight(ex)?0:toKg(s.weight,equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId))),reps:+s.reps}));if(sets.length)logs.push({exId:ex.id,equipId:entry.equipId,sets});}
   if(!logs.length){toast('Enter reps for at least one set.');return;}
   const planned=EXERCISES.filter(x=>x.day===db.day&&!x.optional).reduce((s,x)=>s+x.sets,0);
   const completed=logs.filter(x=>x.exId!=='pull-up-optional').reduce((s,x)=>s+x.sets.length,0);
