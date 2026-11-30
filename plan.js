@@ -8,7 +8,7 @@
     ['Current / Target BF','17% -> 10% BF']
   ];
   const RULES=[
-    ['Progressive Overload','Increase weight once the first set reaches the upper rep limit'],
+    ['Progressive Overload','Increase weight once the first set reaches the upper rep limit.'],
     ['Nutritional Support',['150-160 g protein daily.','Start near a 300 kcal deficit.','Review progress every 2-3 weeks.']]
   ];
   const PRIMARY=[
@@ -57,6 +57,12 @@
     'Chest, calf and arm subregions overlap; do not add their set counts twice.',
     'Back: 6 row/pulldown sets. Optional pull-up challenge excluded.'
   ];
+  const DOC_HEADER='LIFTBOOK | TRAINING PROGRAM | VERSION '+VERSION;
+  const PAGE_ONE_TITLE='Workout Plan';
+  const PAGE_TWO_TITLE='Weekly Muscle Coverage';
+  const MUSCLE_INTRO='Direct working sets, shared stimulus and accessory muscle coverage.';
+  const VOLUME_NOTE='44 working sets | +1 optional pull-up set';
+  const COVERAGE_NOTE='44 weekly working sets during cutting; monitor strength and recovery.';
   const COLORS={
     bg:'#0b1423',navy:'#111e30',panel:'#16263d',panel2:'#203b5b',
     accent:'#65b9fb',soft:'#a8caec',text:'#eff6ff',muted:'#b1c4da',line:'#34506c'
@@ -86,38 +92,63 @@
       return '<article class="lp-muscle-row"><div class="lp-muscle-head"><strong>'+attr(row[0])+'</strong><span>'+attr(row[1])+'</span></div><p>'+attr(row[2])+'</p></article>';
     }).join('');
   }
+  function pageHeader(title,intro) {
+    return '<header class="lp-doc-header"><div class="lp-doc-kicker">'+attr(DOC_HEADER)+'</div>'
+      +'<h1>'+attr(title)+'</h1>'
+      +(intro?'<p>'+attr(intro)+'</p>':'')
+      +'</header>';
+  }
+  function pageFooter(number) {
+    return '<footer class="lp-doc-footer"><span>'+attr(DOC_HEADER)+'</span>'
+      +'<span>Page '+number+' of 2</span></footer>';
+  }
+  function sessionSummary(d,total) {
+    return '<div class="lp-volume-grid">'+d.map(function(group){
+      return '<div><span>Day '+group.day+'</span><strong>'+group.sets+' sets</strong></div>';
+    }).join('')+'<div><span>Weekly total</span><strong>'+total+' sets</strong></div></div>';
+  }
   function render() {
     const d=days(),total=d.reduce(function(n,x){return n+x.sets;},0);
     return '<div class="lp-page">'
-      +'<div class="lp-hero"><div><span class="kicker">YOUR TRAINING PROGRAM · VERSION '+VERSION+'</span>'
-      +'<h1>Workout Plan</h1></div>'
-      +'<a class="btn primary lp-download" href="./workout-plan.pdf?v=28dark3" download="Liftbook_Workout_Plan_v28.pdf">Download PDF</a></div>'
+      +'<div class="lp-actions"><a class="btn primary lp-download" href="./workout-plan.pdf?v=28parity1" download="Liftbook_Training_Program_v28.pdf">Download PDF</a></div>'
+      +'<section class="lp-sheet lp-sheet-first" aria-label="Workout Plan, page 1 of 2">'
+      +pageHeader(PAGE_ONE_TITLE,'')
+      +'<div class="lp-sheet-content">'
       +'<div class="lp-profile">'+PROFILE.map(function(row){
-         return '<div class="lp-profile-cell"><span>'+attr(row[0])+'</span><strong>'+attr(row[1])+'</strong></div>';
-       }).join('')+'</div>'
+        return '<div class="lp-profile-cell"><span>'+attr(row[0])+'</span><strong>'+attr(row[1])+'</strong></div>';
+      }).join('')+'</div>'
       +'<div class="lp-days">'+d.map(function(group){
-        return '<section class="lp-day"><header><strong>DAY '+group.day+'</strong><span>'+group.sets+' working sets</span></header>'
+        return '<section class="lp-day"><header><strong>DAY '+group.day+'</strong><span>'+group.sets+' sets</span></header>'
           +group.exercises.map(function(ex){
-            return '<div class="lp-ex"><div class="lp-ex-top"><strong>'+attr(exerciseName(ex))+'</strong><span>'+attr(ex.rir)+' RIR</span></div>'
-              +'<div class="lp-ex-bottom"><span>'+attr(dose(ex))+'</span><span>'+attr(formatRest(ex.rest)?'Rest: '+formatRest(ex.rest):'Optional challenge')+'</span></div></div>';
+            return '<div class="lp-ex"><strong class="lp-ex-name">'+attr(exerciseName(ex))+'</strong>'
+              +'<strong class="lp-ex-dose">'+attr(dose(ex))+'</strong>'
+              +'<div class="lp-ex-info"><span>'+attr(ex.rir)+' RIR</span>'
+              +'<span>'+attr(ex.rest?'Rest: '+formatRest(ex.rest):'Optional challenge')+'</span></div></div>';
           }).join('')+'</section>';
       }).join('')+'</div>'
       +'<section class="lp-rules"><h2>Key Execution & Progression Rules</h2><div class="lp-rule-grid">'+RULES.map(function(row){
-         const lines=Array.isArray(row[1])?row[1]:[row[1]];
-         return '<div><strong>'+attr(row[0])+'</strong><div class="lp-rule-lines">'+lines.map(function(line){return '<p>'+attr(line)+'</p>';}).join('')+'</div></div>';
-       }).join('')+'</div></section>'
-      +'<section class="lp-volume"><h2>Weekly Session Volume</h2>'
-      +'<div class="lp-volume-grid">'+d.map(function(x){return '<div><span>Day '+x.day+'</span><strong>'+x.sets+' sets</strong></div>';}).join('')
-      +'<div><span>Weekly total</span><strong>'+total+' sets</strong></div></div>'
-      +'<p>'+total+' working sets | +1 optional pull-up set</p></section>'
-      +'<div class="lp-page-number"><span>Liftbook · Version '+VERSION+'</span><span>Page 1 of 2</span></div>'
-      +'<div class="lp-section-head"><h2>Weekly Muscle Coverage</h2><span>Head to toe</span></div>'
-      +'<p class="lp-intro">Direct working sets, shared stimulus and accessory muscle coverage.</p>'
-      +'<div class="lp-muscle-cols"><section class="lp-muscle-col"><h3>Primary Muscle Areas</h3><div class="lp-muscle-columns"><span>Muscle Area</span><span>Weekly Exposure</span></div>'+cardRows(PRIMARY)+'</section>'
-      +'<section class="lp-muscle-col"><h3>Additional Areas & Details</h3><div class="lp-muscle-columns"><span>Muscle Area</span><span>Weekly Exposure</span></div>'+cardRows(ADDITIONAL)+'</section></div>'
-      +'<section class="lp-guide"><h2>How to Read the Muscle Doses</h2>'+GUIDE.map(function(item){return '<p>'+attr(item)+'</p>';}).join('')
-      +'<strong>44 weekly working sets during cutting; monitor strength and recovery.</strong></section>'
-      +'<div class="lp-page-number"><span>Liftbook · Version '+VERSION+'</span><span>Page 2 of 2</span></div>'
+        const lines=Array.isArray(row[1])?row[1]:[row[1]];
+        return '<div><strong>'+attr(row[0])+'</strong><div class="lp-rule-lines">'+lines.map(function(line){
+          return '<p>'+attr(line)+'</p>';
+        }).join('')+'</div></div>';
+      }).join('')+'</div></section>'
+      +'<section class="lp-volume"><h2>Weekly Session Volume</h2>'+sessionSummary(d,total)
+      +'<p>'+attr(VOLUME_NOTE)+'</p></section>'
+      +'</div>'+pageFooter(1)+'</section>'
+      +'<section class="lp-sheet lp-sheet-second" aria-label="Weekly Muscle Coverage, page 2 of 2">'
+      +pageHeader(PAGE_TWO_TITLE,MUSCLE_INTRO)
+      +'<div class="lp-sheet-content">'
+      +sessionSummary(d,total)
+      +'<div class="lp-muscle-cols"><section class="lp-muscle-col"><h3>Primary Muscle Areas</h3>'
+      +'<div class="lp-muscle-columns"><span>Muscle Area</span><span>Weekly Exposure</span></div>'
+      +cardRows(PRIMARY)+'</section>'
+      +'<section class="lp-muscle-col"><h3>Additional Areas & Details</h3>'
+      +'<div class="lp-muscle-columns"><span>Muscle Area</span><span>Weekly Exposure</span></div>'
+      +cardRows(ADDITIONAL)+'</section></div>'
+      +'<section class="lp-guide"><h2>How to Read the Muscle Doses</h2>'
+      +GUIDE.map(function(item){return '<p>'+attr(item)+'</p>';}).join('')
+      +'<strong>'+attr(COVERAGE_NOTE)+'</strong></section>'
+      +'</div>'+pageFooter(2)+'</section>'
       +'</div>';
   }
   function createPdf() {
