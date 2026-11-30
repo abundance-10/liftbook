@@ -1,0 +1,336 @@
+/* Liftbook cloud sync: local-first, authenticated, per-record merging.
+   Only publishable credentials appear in this public client. */
+(function () {
+  'use strict';
+  const API = 'https://ezkajlxtbsadyitkapqn.supabase.co';
+  const PUBLIC_KEY = 'sb_publishable_MVAt72wMQAfYupM1Hy2fMg_sZZJ8VqH';
+  const AUTH_STORE = 'liftbook.auth.v1';
+  const SHADOW_PREFIX = 'liftbook.cloud.shadow.v1.';
+  const TOMBSTONE = {_deleted:true};
+  const TYPES = ['gym','equipment','session','draft'];
+  let auth = readAuth();
+  let active = false;
+  let inFlight = false;
+  let runAgain = false;
+  let applying = false;
+  let timer = null;
+  let lastSuccess = '';
+  let lastError = '';
+
+  function readAuth() {
+    try {
+      const val=JSON.parse(localStorage.getItem(AUTH_STORE));
+      return val && val.user && val.user.id && val.refresh_token ? val : null;
+    } catch (_) { return null; }
+  }
+  function storeAuth(value) {
+    auth=value;
+    if (value) localStorage.setItem(AUTH_STORE,JSON.stringify(value));
+    else localStorage.removeItem(AUTH_STORE);
+  }
+  function errorString(error) {
+    return error && error.message ? error.message : 'Connection failed';
+  }
+  function safeText(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  async function callApi(path, method, body, bearer, retry) {
+    if (bearer !== false && auth && Date.now() > (auth.expires_at_ms || 0)-90000 && path !== '/auth/v1/token?grant_type=refresh_token') {
+      await refreshAuth();
+    }
+    const headers={apikey:PUBLIC_KEY, 'Content-Type':'application/json'};
+    if (bearer !== false && auth) headers.Authorization='Bearer '+auth.access_token;
+    if (path.startsWith('/rest/') && method === 'POST') headers.Prefer='resolution=merge-duplicates,return=minimal';
+    let response;
+    try {
+      response=await fetch(API+path,{method:method||'GET',headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
+    } catch (e) { throw new Error('Network unavailable. Local records remain saved.'); }
+    const raw=await response.text();
+    let parsed;
+    try { parsed=raw ? JSON.parse(raw) : null; } catch (_) { parsed=null; }
+    if (!response.ok) {
+      if (response.status===401 && bearer!==false && retry!==false && auth) {
+        await refreshAuth();
+        return callApi(path,method,body,bearer,false);
+      }
+      throw new Error((parsed && (parsed.msg||parsed.message||parsed.error_description||parsed.error))||('Request failed: '+response.status));
+    }
+    return parsed;
+  }
+  async function refreshAuth() {
+    if (!auth || !auth.refresh_token) throw new Error('Sign in to enable syncing.');
+    const prev=auth;
+    const result=await callApi('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:prev.refresh_token},false,false);
+    if (!result || !result.access_token) {
+      storeAuth(null);
+      throw new Error('Session expired. Sign in again.');
+    }
+    acceptAuth(result);
+  }
+  function acceptAuth(result) {
+    const user=result.user || auth && auth.user;
+    if (!result.access_token || !result.refresh_token || !user || !user.id) throw new Error('Authentication was incomplete');
+    storeAuth({access_token:result.access_token,refresh_token:result.refresh_token,user:{id:user.id,email:user.email||''},expires_at_ms:Date.now()+((result.expires_in||3600)*1000)});
+  }
+  function shadowKey() { return SHADOW_PREFIX+auth.user.id; }
+  function readShadow() {
+    try { return JSON.parse(localStorage.getItem(shadowKey())) || {}; } catch (_) { return {}; }
+  }
+  function saveShadow(shadow) {
+    localStorage.setItem(shadowKey(),JSON.stringify(shadow));
+  }
+  function sorted(value) {
+    if (Array.isArray(value)) return value.map(sorted);
+    if (value && typeof value==='object') {
+      const out={};
+      for (const key of Object.keys(value).sort()) out[key]=sorted(value[key]);
+      return out;
+    }
+    return value;
+  }
+  function digest(value) {
+    const str=JSON.stringify(sorted(value));
+    let hash=2166136261;
+    for (let i=0;i<str.length;i++) { hash^=str.charCodeAt(i); hash=Math.imul(hash,16777619); }
+    return (hash>>>0).toString(16)+':'+str.length;
+  }
+  const deletedDigest=digest(TOMBSTONE);
+  function compound(type,id) { return type+'|'+id; }
+  function parseCompound(key) {
+    const i=key.indexOf('|');
+    return {type:key.slice(0,i),id:key.slice(i+1)};
+  }
+  function records() {
+    const map={};
+    for (const g of db.gyms) if(g && g.id) map[compound('gym',g.id)]=g;
+    for (const e of db.equipment) if(e && e.id) map[compound('equipment',e.id)]=e;
+    for (const s of db.sessions) if(s && s.id) map[compound('session',s.id)]=s;
+    for (const key of Object.keys(db.drafts)) {
+      if (key && db.drafts[key]) map[compound('draft',key)]=db.drafts[key];
+    }
+    return map;
+  }
+  function applyRecord(type,id,payload) {
+    if (type==='draft') {
+      if (payload._deleted) delete db.drafts[id];
+      else db.drafts[id]=payload;
+      return;
+    }
+    const array=type==='gym'?db.gyms:type==='equipment'?db.equipment:db.sessions;
+    const index=array.findIndex(x=>x.id===id);
+    if (payload._deleted) { if(index!==-1) array.splice(index,1); }
+    else if (index===-1) array.push(payload);
+    else array[index]=payload;
+  }
+  function looksUnmodified() {
+    return db.sessions.length===0 && db.gyms.length===1 && db.gyms[0].name==='My Gym'
+      && db.equipment.every(e=>!e.notes && ['Default machine','Default equipment','Dumbbell rack','Bar / rack','Bodyweight'].includes(e.name))
+      && Object.values(db.drafts).every(d=>Object.values(d.entries||{}).every(e=>(e.sets||[]).every(set=>set.reps===''||!set.reps)));
+  }
+  async function remoteRecords() {
+    const all=[];
+    let offset=0;
+    for(;;) {
+      const rows=await callApi('/rest/v1/liftbook_records?select=record_type,record_id,payload,updated_at&order=updated_at.asc&limit=500&offset='+offset,'GET');
+      if(!Array.isArray(rows))throw new Error('Invalid cloud response');
+      all.push.apply(all,rows);
+      if(rows.length<500)break;
+      offset+=rows.length;
+      if(offset>50000)throw new Error('Too many cloud records');
+    }
+    return all;
+  }
+  async function sendRecords(entries) {
+    for(let i=0;i<entries.length;i+=50) {
+      const part=entries.slice(i,i+50).map(entry=>({
+        user_id:auth.user.id,
+        record_type:entry.type,record_id:entry.id,payload:entry.payload,
+        updated_at:new Date().toISOString()
+      }));
+      await callApi('/rest/v1/liftbook_records?on_conflict=user_id,record_type,record_id','POST',part);
+    }
+  }
+  function schedule() {
+    if (!auth || applying) return;
+    if (timer) clearTimeout(timer);
+    timer=setTimeout(()=>{timer=null;syncNow();},1400);
+  }
+  async function syncNow() {
+    if (!auth || !navigator.onLine) { setStatus(); return; }
+    if (inFlight) { runAgain=true; return; }
+    inFlight=true;
+    setStatus();
+    try {
+      const remote=await remoteRecords();
+      const prior=readShadow();
+      const remoteMap={};
+      for (const row of remote) {
+        if(TYPES.includes(row.record_type)&&typeof row.record_id==='string'&&row.payload)
+          remoteMap[compound(row.record_type,row.record_id)]=row.payload;
+      }
+      // Fresh installations should not upload placeholder "My Gym" records.
+      const fresh=remote.length>0 && !Object.keys(prior).length && looksUnmodified();
+      let dirty=false;
+      if(fresh) {
+        db.gyms=[];db.equipment=[];db.sessions=[];db.drafts={};
+        dirty=true;
+      }
+      const local=records();
+      const mergedShadow=Object.assign({},prior);
+      const writes=[];
+      const keys=new Set([...Object.keys(local),...Object.keys(remoteMap),...Object.keys(prior)]);
+      for(const key of keys) {
+        const meta=parseCompound(key);
+        if(!TYPES.includes(meta.type))continue;
+        const hasLocal=Object.prototype.hasOwnProperty.call(local,key);
+        const hasRemote=Object.prototype.hasOwnProperty.call(remoteMap,key);
+        const remotePayload=remoteMap[key];
+        const base=prior[key];
+        const localHash=hasLocal?digest(local[key]):null;
+        const localModified=base!==undefined && (hasLocal?localHash!==base:base!==deletedDigest);
+        if(localModified) {
+          const payload=hasLocal?local[key]:TOMBSTONE;
+          if(!hasRemote||digest(remotePayload)!==digest(payload))writes.push({type:meta.type,id:meta.id,payload});
+          else mergedShadow[key]=digest(payload);
+        } else if (hasRemote) {
+          const nextDigest=digest(remotePayload);
+          if(!hasLocal || localHash!==nextDigest) {
+            applyRecord(meta.type,meta.id,remotePayload);
+            dirty=true;
+          }
+          mergedShadow[key]=nextDigest;
+        } else if(hasLocal) {
+          writes.push({type:meta.type,id:meta.id,payload:local[key]});
+        }
+      }
+      if(db.gyms.length===0){
+        // A sync cannot leave the workout UI without a branch.
+        const id=crypto.randomUUID ? crypto.randomUUID() : 'gym-'+Date.now();
+        const replacement={id,name:'My Gym'};
+        db.gyms.push(replacement);
+        writes.push({type:'gym',id,payload:replacement});
+        dirty=true;
+      }
+      if(!db.gyms.some(g=>g.id===db.currentGymId)) {
+        db.currentGymId=db.gyms[0].id;
+        dirty=true;
+      }
+      if(dirty){
+        applying=true;
+        try { saveDB(); render(); } finally { applying=false; }
+      }
+      if(writes.length){
+        await sendRecords(writes);
+        for(const row of writes) mergedShadow[compound(row.type,row.id)]=digest(row.payload);
+      }
+      saveShadow(mergedShadow);
+      lastSuccess=new Date().toISOString();
+      lastError='';
+      if(runAgain){runAgain=false;setTimeout(syncNow,0);}
+    } catch(e){
+      lastError=errorString(e);
+      console.warn('Liftbook cloud sync:',e);
+    } finally {
+      inFlight=false;
+      setStatus();
+    }
+  }
+  function statusPanel() {
+    if(!auth) {
+      return '<section class="panel sync-panel" id="cloudPanel"><h2>Cloud Sync</h2>'
+        +'<p>Use the same email on your PC and iPhone.</p>'
+        +'<form id="cloudLoginForm">'
+        +'<label class="label" for="cloudEmail">Email</label><input id="cloudEmail" type="email" required autocomplete="username" placeholder="you@example.com">'
+        +'<label class="label" for="cloudPassword">Password</label><input id="cloudPassword" type="password" minlength="6" required autocomplete="current-password" placeholder="At least 6 characters">'
+        +'<div class="card-actions"><button class="btn primary" name="mode" value="login" type="submit">Sign in</button>'
+        +'<button class="btn" name="mode" value="signup" type="submit">Create Liftbook login</button></div></form>'
+        +'<p class="note">Signup may require email confirmation. Never share your password.</p>'
+        +'<div id="cloudMsg" role="status"></div></section>';
+    }
+    const state=!navigator.onLine?'Offline, saving on device':inFlight?'Syncing':lastError?'Sync problem: '+lastError:lastSuccess?'Synced '+new Date(lastSuccess).toLocaleTimeString():'Ready to sync';
+    return '<section class="panel sync-panel" id="cloudPanel"><h2>Cloud Sync</h2>'
+      +'<p><strong>'+safeText(auth.user.email)+'</strong></p>'
+      +'<div class="sync-state">'+safeText(state)+'</div>'
+      +'<div class="card-actions"><button class="btn primary" data-cloud="sync">Sync now</button>'
+      +'<button class="btn" data-cloud="logout">Sign out</button></div>'
+      +'<p class="note">Workouts, branches, equipment, and draft sets sync automatically. '
+      +'Your workout data stays available offline. Changes saved while offline sync after reconnecting.</p>'
+      +'<div id="cloudMsg" role="status"></div></section>';
+  }
+  function setStatus() {
+    if (typeof tab!=='undefined' && tab==='settings') {
+      const root=document.querySelector('#view');
+      if(root) {
+        const panel=root.querySelector('#cloudPanel');
+        if(panel) panel.outerHTML=statusPanel();
+        else {
+          const first=root.querySelector('.panel');
+          if(first) first.insertAdjacentHTML('beforebegin',statusPanel());
+        }
+      }
+    }
+    const chip=document.querySelector('#cloudStatusInline');
+    if(chip) {
+      chip.textContent=!auth?'Cloud sync off':!navigator.onLine?'Offline':lastError?'Sync issue':inFlight?'Syncing':'Cloud sync on';
+    }
+  }
+  function renderStatus() {
+    setStatus();
+    if(typeof tab!=='undefined' && tab==='workout') {
+      const overview=document.querySelector('.session-overview');
+      if(overview && !document.querySelector('#cloudStatusInline')){
+        overview.insertAdjacentHTML('afterend','<div class="cloud-inline" id="cloudStatusInline"></div>');
+        setStatus();
+      }
+    }
+  }
+  async function doLogin(mode,email,password) {
+    const submit=document.querySelector('#cloudLoginForm button[type=submit]');
+    if(submit)submit.disabled=true;
+    try {
+      if(mode==='signup') {
+        const url='/auth/v1/signup?redirect_to='+encodeURIComponent('https://abundance-10.github.io/liftbook/');
+        const result=await callApi(url,'POST',{email,password},false,false);
+        if(result && result.access_token){ acceptAuth(result); await syncNow();render(); }
+        else setMessage('Check your email to confirm the account. Then sign in here.');
+      } else {
+        const result=await callApi('/auth/v1/token?grant_type=password','POST',{email,password},false,false);
+        acceptAuth(result);
+        await syncNow();
+        render();
+      }
+    } catch(e) { setMessage(errorString(e)); }
+    finally {const button=document.querySelector('#cloudLoginForm button[type=submit]');if(button)button.disabled=false;setStatus();}
+  }
+  function setMessage(message) {
+    const box=document.querySelector('#cloudMsg');
+    if(box)box.textContent=message;
+  }
+  document.addEventListener('submit',event=>{
+    if(event.target.id!=='cloudLoginForm')return;
+    event.preventDefault();
+    const mode=event.submitter && event.submitter.value==='signup'?'signup':'login';
+    doLogin(mode,document.querySelector('#cloudEmail').value.trim(),document.querySelector('#cloudPassword').value);
+  });
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('[data-cloud]');
+    if(!button)return;
+    const action=button.dataset.cloud;
+    if(action==='sync'){syncNow();return;}
+    if(action==='logout'){
+      if(!confirm('Sign out of cloud sync? Local workouts will remain on this device.'))return;
+      const token=auth&&auth.access_token;
+      // Sign out locally even when offline; do not erase personal records.
+      storeAuth(null);lastError='';lastSuccess='';render();
+      if(token)fetch(API+'/auth/v1/logout',{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+token}}).catch(()=>{});
+    }
+  });
+  window.addEventListener('liftbook:data-saved',schedule);
+  window.addEventListener('online',()=>{setStatus();syncNow();});
+  window.addEventListener('offline',setStatus);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow();});
+  setInterval(()=>{if(auth&&!document.hidden)syncNow();},30000);
+  window.liftbookCloud={renderStatus,syncNow};
+  renderStatus();
+  if(auth) syncNow();
+})();
