@@ -90,7 +90,7 @@
     const d=days(),total=d.reduce(function(n,x){return n+x.sets;},0);
     return '<div class="lp-page">'
       +'<div class="lp-hero"><div><span class="kicker">YOUR TRAINING PROGRAM · VERSION '+VERSION+'</span>'
-      +'<h1>Workout Plan</h1><p>3-day hypertrophy routine · Optimized volume and muscle retention</p></div>'
+      +'<h1>Workout Plan</h1><p>3-Day Hypertrophy Routine · Body Part Split · Optimized Volume & Muscle Retention</p></div>'
       +'<a class="btn primary lp-download" href="./workout-plan.pdf?v=28dark" download="Liftbook_Workout_Plan_v28.pdf">Download PDF</a></div>'
       +'<div class="lp-profile">'+PROFILE.map(function(row){
          return '<div class="lp-profile-cell"><span>'+attr(row[0])+'</span><strong>'+attr(row[1])+'</strong></div>';
@@ -170,7 +170,7 @@
     }
     {
       const p=page(), d=days(),colW=173;
-      heading(p,'3-DAY HYPERTROPHY ROUTINE','Optimized Volume & Muscle Retention  |  3 DAYS / WEEK',1);
+      heading(p,'3-DAY HYPERTROPHY ROUTINE','Body Part Split  |  Optimized Volume & Muscle Retention  |  3 DAYS / WEEK',1);
       PROFILE.forEach(function(row,i){
         const x=27+i*182;
         p.rect(x,706,colW,47,COLORS.panel);
