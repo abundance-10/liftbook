@@ -151,9 +151,11 @@ function fillEmptyNamedMachineDrafts(equipment){
     const first=entry.sets[0];
     if(first.weightEdited===true||first.repsEdited===true||first.done===true)continue;
     first.weight=value;
+    first.baselineWeight=value;
     for(const set of entry.sets.slice(1)){
       if(set.weightAuto!==false&&set.weightEdited!==true&&set.repsEdited!==true&&set.done!==true){
         set.weight=value;
+        set.baselineWeight=value;
         set.weightAuto=true;
       }
     }
@@ -169,12 +171,22 @@ function preparedSets(ex,equipId){
     weight:firstWeight,
     reps:ex.optional?'':String(ex.max),
     repsInitialized:true,
+    baselineWeight:firstWeight,
+    baselineReps:ex.optional?'':String(ex.max),
     done:false,
     weightAuto:i>0
   }));
 }
+function sameDraftValue(a,b){
+  if(a===''||a==null)return b===''||b==null;
+  if(b===''||b==null)return false;
+  return Number.isFinite(Number(a))&&Number.isFinite(Number(b))
+    ? Math.abs(Number(a)-Number(b))<0.00001 : String(a)===String(b);
+}
 function isLoggedSet(set){
-  return Boolean(set && set.reps!=='' && Number.isInteger(+set.reps) && +set.reps>0);
+  if(!set || set.reps==='' || !Number.isInteger(+set.reps) || +set.reps<=0)return false;
+  return !sameDraftValue(set.weight,set.baselineWeight)
+    || !sameDraftValue(set.reps,set.baselineReps);
 }
 function isValidReps(value){
   return value==='' || (Number.isInteger(+value)&&+value>=0&&+value<=99);
@@ -191,14 +203,25 @@ if(!entry || !equipments.some(x=>x.id===entry.equipId)) {
   }
 }
 let changed=false;
-for(const set of entry.sets){
-  if(set.repsInitialized===true)continue;
-  if(!ex.optional && (set.reps===''||set.reps==null)){
-    set.reps=String(ex.max);
-    set.done=false;
+const suggested=preparedSets(ex,entry.equipId);
+for(let i=0;i<entry.sets.length;i++){
+  const set=entry.sets[i];
+  if(set.repsInitialized!==true){
+    if(!ex.optional && (set.reps===''||set.reps==null)){
+      set.reps=String(ex.max);
+      set.done=false;
+    }
+    set.repsInitialized=true;
+    changed=true;
   }
-  set.repsInitialized=true;
-  changed=true;
+  if(set.baselineWeight===undefined){
+    set.baselineWeight=suggested[i]?.weight??'';
+    changed=true;
+  }
+  if(set.baselineReps===undefined){
+    set.baselineReps=ex.optional?'':String(ex.max);
+    changed=true;
+  }
 }
 if(changed)saveDB();
 if(sameStandardEquipment(equipments.find(eq=>eq.id===entry.equipId)?.name,ex.id)){
@@ -211,6 +234,11 @@ return entry;
 }
 function getSetCount(){return EXERCISES.filter(e=>!e.optional).reduce((n,ex)=>n+ex.sets,0);}
 function completedInDraft(){if(allBranches)return 0;const draft=getDraft();return EXERCISES.filter(ex=>ex.day===db.day && !ex.optional).reduce((n,ex)=>n+(draft.entries[ex.id]?.sets||[]).filter(isLoggedSet).length,0);}
+function hasChangedSets(){
+  if(allBranches)return false;
+  const draft=db.drafts[draftKey()];
+  return EXERCISES.some(ex=>ex.day===db.day && draft?.entries?.[ex.id]?.sets?.some(isLoggedSet));
+}
 function exerciseHistory(exId){
   const entries=[];
   for(const session of db.sessions){
@@ -298,10 +326,10 @@ function viewWorkout(){
   <div class="session-overview"><div><strong>Day ${db.day} · ${allBranches?'All branches':esc(gym().name)}</strong><div class="muted tiny">${prettyDate(workoutDate)} · ${dayExercises.filter(x=>!x.optional).length} exercises</div></div><span class="summary-chip" id="completeChip">${allBranches?'View only':`${completed} / ${total} ready`}</span></div>
   ${allBranches?'':`<div class="workout-date-row"><label for="workoutDate">Workout date</label><input id="workoutDate" type="date" max="${today()}" value="${esc(workoutDate)}" aria-label="Workout date"></div>`}
   <input class="text-input" id="workoutSearch" type="search" autocomplete="off" placeholder="Search exercise or machine" aria-label="Search exercises or machines" value="${esc(workoutSearch)}">
-  ${allBranches?'':'<p class="workout-set-hint">Max reps are entered automatically. Adjust weights or reps, then save.</p>'}
+  ${allBranches?'':'<p class="workout-set-hint">Max reps and previous weights are suggestions. Change either to enable saving.</p>'}
   ${allBranches?'<p class="all-branch-notice">Viewing machine records from every gym. Select one branch to log a workout.</p>':''}
   <div id="exerciseList">${renderWorkoutResults()}</div>
-  ${allBranches?'':`<div class="form-actions"><button class="btn" data-action="clearDraft">Clear entries</button><button class="btn primary" data-action="saveSession">Save workout</button></div>`}
+  ${allBranches?'':`<div class="form-actions"><button class="btn" data-action="clearDraft">Clear entries</button><button class="btn primary" data-action="saveSession" ${hasChangedSets()?'':'disabled'}>Save workout</button></div>`}
   <p class="note">${allBranches?'Read-only comparison. Select a branch to enter weights and save workouts.':'Weights are tracked per machine. Your draft saves automatically. Saving confirms your recorded sets.'}</p></div>`;
 }
 function viewHistory(){
@@ -539,6 +567,7 @@ function updateSetInput(target){
         if(following.weightAuto!==true && following.weight!=='' && following.weight!==entry.sets[0].weight)continue;
         following.weightAuto=true;
         following.weight=current.weight;
+        following.weightEdited=!sameDraftValue(following.weight,following.baselineWeight);
         const otherRow=target.closest('[data-ex-card]')?.querySelector('[data-set-row="'+j+'"]');
         for(const u of ['kg','lb']){
           const input=otherRow?.querySelector('[data-set-input="weight"][data-unit="'+u+'"]');
@@ -547,14 +576,22 @@ function updateSetInput(target){
       }
     }
   }else current.reps=value;
-  if(field==='weight')current.weightEdited=true;else current.repsEdited=true;
+  if(field==='weight')current.weightEdited=!sameDraftValue(current.weight,current.baselineWeight);
+  else current.repsEdited=!sameDraftValue(current.reps,current.baselineReps);
   saveDB();
   refreshSetUI(ex);
 }
 function refreshSetUI(ex){
+  const entry=getDraftEntry(ex);
+  const card=$('[data-ex-card="'+ex.id+'"]');
+  entry.sets.forEach((set,i)=>{
+    card?.querySelector('[data-set-row="'+i+'"]')?.classList.toggle('complete',isLoggedSet(set));
+  });
   const total=EXERCISES.filter(x=>x.day===db.day&&!x.optional).reduce((n,x)=>n+x.sets,0);
   const chip=$('#completeChip');
   if(chip)chip.textContent=completedInDraft()+' / '+total+' ready';
+  const save=$('[data-action="saveSession"]');
+  if(save)save.disabled=!hasChangedSets();
 }
 function changeReps(exId,i,delta){
   const ex=getEx(exId);
@@ -563,14 +600,14 @@ function changeReps(exId,i,delta){
   const current=set.reps===''?0:+set.reps;
   if(!Number.isFinite(current))return;
   set.reps=String(Math.min(99,Math.max(0,current+delta)));
-  set.repsEdited=true;
+  set.repsEdited=!sameDraftValue(set.reps,set.baselineReps);
   const input=$('[data-ex-card="'+exId+'"] [data-set-row="'+i+'"] [data-set-input="reps"]');
   if(input)input.value=set.reps;
   saveDB();
   refreshSetUI(ex);
 }
 function switchEquipment(exId, equipId){const ex=getEx(exId);const machines=getEquipList(exId);if(!ex||!machines.some(x=>x.id===equipId))return;const entry=getDraftEntry(ex);if(entry.equipId===equipId)return;if(entry.sets.some(set=>set.done===true||set.weightEdited===true||set.repsEdited===true)&&!confirm('Switching equipment clears the current entries for this exercise. Continue?')){render();return;}entry.equipId=equipId;entry.sets=preparedSets(ex,equipId);entry.equipmentManuallySelected=true;saveDB();render();}
-function saveSession(){if(allBranches){toast('Select a branch before logging workouts.');return;}if(!validWorkoutDate(workoutDate)){toast('Choose a valid workout date, not in the future.');return;}const draft=getDraft();const logs=[];for(const ex of EXERCISES.filter(x=>x.day===db.day)){const entry=draft.entries[ex.id];if(!entry)continue;const sets=entry.sets.filter(isLoggedSet).map(s=>({weightKg:toKg(s.weight,equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId))),reps:+s.reps}));if(sets.length)logs.push({exId:ex.id,equipId:entry.equipId,sets});}
+function saveSession(){if(allBranches){toast('Select a branch before logging workouts.');return;}if(!validWorkoutDate(workoutDate)){toast('Choose a valid workout date, not in the future.');return;}if(!hasChangedSets()){toast('Change a weight or rep count before saving.');return;}const draft=getDraft();const logs=[];for(const ex of EXERCISES.filter(x=>x.day===db.day)){const entry=draft.entries[ex.id];if(!entry)continue;const sets=entry.sets.filter(isLoggedSet).map(s=>({weightKg:toKg(s.weight,equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId))),reps:+s.reps}));if(sets.length)logs.push({exId:ex.id,equipId:entry.equipId,sets});}
   if(!logs.length){toast('Enter reps for at least one set.');return;}
   const planned=EXERCISES.filter(x=>x.day===db.day&&!x.optional).reduce((s,x)=>s+x.sets,0);
   const completed=logs.filter(x=>x.exId!=='pull-up-optional').reduce((s,x)=>s+x.sets.length,0);
