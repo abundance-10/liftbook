@@ -671,7 +671,8 @@ function openSessionEditor(sessionId){
   if(!original)return;
   editingSession={
     id:original.id,gymId:original.gymId,date:original.date,day:original.day,
-    logs:original.logs.map(log=>({...log,sets:log.sets.map(set=>({...set}))}))
+    logs:original.logs.map(log=>({...log,sets:log.sets.map(set=>({...set}))})),
+    pendingEquipment:[]
   };
   editingMachineNames={};
   renderSessionEditor();
@@ -691,15 +692,28 @@ function renderSessionEditor(){
     <p class="history-edit-note">Changing the day changes its label only. Recorded exercises remain intact.</p>
     ${session.logs.map((log,index)=>{
       const ex=getEx(log.exId);
-      const equipment=db.equipment.find(eq=>eq.id===log.equipId);
+      const equipment=db.equipment.find(eq=>eq.id===log.equipId)
+        ||session.pendingEquipment.find(eq=>eq.id===log.equipId);
       const unit=equipmentUnit(equipment);
-      const matches=db.equipment.filter(eq=>eq.gymId===session.gymId&&eq.exerciseId===log.exId);
+      const matches=db.equipment.filter(eq=>eq.gymId===session.gymId&&eq.exerciseId===log.exId)
+        .concat(session.pendingEquipment.filter(eq=>eq.exerciseId===log.exId));
       if(!matches.some(eq=>eq.id===log.equipId))matches.unshift({id:log.equipId,name:equipment?.name||'Missing equipment'});
+      const seenNames=new Set(matches.map(eq=>normalizeMachine(eq.name)));
+      const related=relatedMachineOptions(log.exId,session.gymId).filter(eq=>{
+        const normalized=normalizeMachine(eq.name);
+        if(seenNames.has(normalized))return false;
+        seenNames.add(normalized);return true;
+      });
+      const shared=sharedMachineOptions(log.exId,session.gymId).filter(eq=>{
+        const normalized=normalizeMachine(eq.name);
+        if(seenNames.has(normalized))return false;
+        seenNames.add(normalized);return true;
+      });
       return `<section class="history-edit-log" data-edit-log="${index}">
         <div class="history-edit-log-title"><h3>${esc(ex?.name||log.exId)}</h3><button type="button" class="btn small danger" data-action="removeHistoryExercise" data-log="${index}">Remove exercise</button></div>
-        <label>Equipment used</label><select data-edit-equipment="${index}">${matches.map(eq=>`<option value="${esc(eq.id)}" ${eq.id===log.equipId?'selected':''}>${esc(eq.name)}${eq.archived?' · Archived':''}</option>`).join('')}</select>
-        ${equipment?`<div class="history-machine-actions"><button type="button" class="btn small" data-action="editHistoryMachine" data-log="${index}">Edit name</button><button type="button" class="btn small" data-action="archiveHistoryMachine" data-log="${index}">${equipment.archived?'Restore machine':'Archive machine'}</button><button type="button" class="btn small danger" data-action="deleteHistoryMachine" data-log="${index}">Delete machine</button></div>`:''}
-        ${equipment?`<label>Machine / equipment name</label><input type="text" maxlength="100" data-edit-name="${index}" value="${esc(editingMachineNames[equipment.id]??equipment.name)}">`:''}
+        <label>Equipment used</label><select data-edit-equipment="${index}"><optgroup label="This branch">${matches.map(eq=>`<option value="${esc(eq.id)}" ${eq.id===log.equipId?'selected':''}>${esc(eq.name)}${eq.archived?' · Archived':''}</option>`).join('')}</optgroup>${related.length?`<optgroup label="Same machine used for another exercise">${related.map(eq=>`<option value="related:${esc(eq.id)}">${esc(eq.name)} · ${esc(getEx(eq.exerciseId)?.name||'Other exercise')}</option>`).join('')}</optgroup>`:''}${shared.length?`<optgroup label="Shared from other branches">${shared.map(eq=>`<option value="shared:${esc(eq.id)}">${esc(machineDropdownLabel(eq,true))}</option>`).join('')}</optgroup>`:''}</select>
+        ${equipment && db.equipment.some(eq=>eq.id===equipment.id)?`<div class="history-machine-actions"><button type="button" class="btn small" data-action="editHistoryMachine" data-log="${index}">Edit name</button><button type="button" class="btn small" data-action="archiveHistoryMachine" data-log="${index}">${equipment.archived?'Restore machine':'Archive machine'}</button><button type="button" class="btn small danger" data-action="deleteHistoryMachine" data-log="${index}">Delete machine</button></div>`:''}
+        ${equipment?`<label>Suggested machine names</label><select data-edit-name-suggestion="${index}" aria-label="Suggested names for ${esc(ex?.name||log.exId)}"><option value="">Choose a machine or type your own</option>${machineSuggestionOptions(log.exId,session.gymId)}</select><label>Machine / equipment name</label><input type="text" list="historyMachineSuggestions-${index}" maxlength="100" data-edit-name="${index}" value="${esc(editingMachineNames[equipment.id]??equipment.name)}"><datalist id="historyMachineSuggestions-${index}">${machineNameSuggestions(log.exId,session.gymId).map(name=>`<option value="${esc(name)}"></option>`).join('')}</datalist>`:''}
         <div class="history-edit-set-head"><span>Set</span><span>Weight (${unit})</span><span>Reps</span><span></span></div>
         ${log.sets.map((set,j)=>`<div class="history-edit-set" data-edit-set="${j}"><span>${j+1}</span><input type="number" min="0" max="100000" step="any" inputmode="decimal" data-edit-weight="${j}" value="${esc(fromKg(set.weightKg,unit))}" aria-label="Set ${j+1} weight in ${unit}"><input type="number" min="0" max="999" step="1" inputmode="numeric" data-edit-reps="${j}" value="${esc(set.reps)}" aria-label="Set ${j+1} repetitions"><button type="button" class="btn small history-edit-remove" data-action="removeHistorySet" data-log="${index}" data-set="${j}" ${log.sets.length===1?'disabled':''} aria-label="Remove set ${j+1}">×</button></div>`).join('')}
         <button type="button" class="btn small" data-action="addHistorySet" data-log="${index}">+ Add set</button>
@@ -717,7 +731,8 @@ function captureSessionEditor(){
   editingSession.logs.forEach((log,index)=>{
     const section=form.querySelector('[data-edit-log="'+index+'"]');
     if(!section)throw Error('Missing exercise editor');
-    const eq=db.equipment.find(e=>e.id===log.equipId);
+    const eq=db.equipment.find(e=>e.id===log.equipId)
+      ||editingSession.pendingEquipment.find(e=>e.id===log.equipId);
     const unit=equipmentUnit(eq);
     const nameInput=section.querySelector('[data-edit-name]');
     if(eq&&nameInput)editingMachineNames[eq.id]=nameInput.value;
@@ -733,12 +748,35 @@ function captureSessionEditor(){
     });
   });
 }
-function switchSessionEquipment(index,equipId){
+function switchSessionEquipment(index,selection){
   if(!editingSession||!Number.isInteger(index)||!editingSession.logs[index])return;
   const log=editingSession.logs[index];
-  const match=db.equipment.find(eq=>eq.id===equipId&&eq.gymId===editingSession.gymId&&eq.exerciseId===log.exId);
-  if(!match){toast('Choose equipment from this branch.');renderSessionEditor();return;}
+  const shared=selection.startsWith('shared:');
+  const related=selection.startsWith('related:');
+  const source=shared?sharedMachineOptions(log.exId,editingSession.gymId).find(eq=>eq.id===selection.slice(7))
+    :related?relatedMachineOptions(log.exId,editingSession.gymId).find(eq=>eq.id===selection.slice(8)):null;
+  let match=(shared||related)?null:db.equipment.find(eq=>
+    eq.id===selection&&eq.gymId===editingSession.gymId&&eq.exerciseId===log.exId
+  )||editingSession.pendingEquipment.find(eq=>eq.id===selection&&eq.exerciseId===log.exId);
+  if((shared||related)&&!source){toast('Machine is no longer available.');renderSessionEditor();return;}
+  if(!(shared||related)&&!match){toast('Choose equipment from this branch.');renderSessionEditor();return;}
   try{captureSessionEditor();}catch(err){toast(err.message);renderSessionEditor();return;}
+  if(source){
+    const name=normalizeMachine(source.name);
+    match=db.equipment.find(eq=>
+      eq.gymId===editingSession.gymId&&eq.exerciseId===log.exId&&normalizeMachine(eq.name)===name
+    )||editingSession.pendingEquipment.find(eq=>
+      eq.exerciseId===log.exId&&normalizeMachine(eq.name)===name
+    );
+    if(!match){
+      match={
+        id:uid(),gymId:editingSession.gymId,exerciseId:log.exId,
+        name:source.name,unit:equipmentUnit(source),notes:source.notes||'',archived:false
+      };
+      editingSession.pendingEquipment.push(match);
+    }
+  }
+  // The historical weights remain in kilograms during profile changes.
   log.equipId=match.id;
   renderSessionEditor();
 }
@@ -779,8 +817,11 @@ function saveEditedSession(){
   if(!original){toast('Workout no longer exists.');closeModal();editingSession=null;return;}
   const newNames=new Map();
   for(const log of pending.logs){
-    const eq=db.equipment.find(item=>item.id===log.equipId);
-    if(eq&&(eq.gymId!==pending.gymId||eq.exerciseId!==log.exId)){toast('Equipment does not match this branch or exercise.');return;}
+    const eq=db.equipment.find(item=>item.id===log.equipId)
+      ||pending.pendingEquipment.find(item=>item.id===log.equipId);
+    if(!eq||eq.gymId!==pending.gymId||eq.exerciseId!==log.exId){
+      toast('Equipment does not match this branch or exercise.');return;
+    }
     if(log.sets.some(set=>!Number.isInteger(set.reps)||set.reps<0||set.reps>999||!(set.weightKg==null||(Number.isFinite(set.weightKg)&&set.weightKg>=0)))){toast('Fix invalid weights or reps.');return;}
     if(eq){
       const name=String(editingMachineNames[eq.id]??eq.name).trim();
@@ -789,6 +830,8 @@ function saveEditedSession(){
       newNames.set(eq.id,name);
     }
   }
+  const referenced=pending.pendingEquipment.filter(eq=>pending.logs.some(log=>log.equipId===eq.id));
+  db.equipment.push(...referenced);
   original.date=pending.date;
   original.day=pending.day;
   original.logs=pending.logs.map(log=>({...log,sets:log.sets.map(set=>({...set}))}));
@@ -1064,7 +1107,15 @@ function handleChange(event){const target=event.target;
    if(picker)picker.innerHTML='<option value="">Choose a machine or type your own</option>'+machineSuggestionOptions(target.value);
    if(list)list.innerHTML=machineNameSuggestions(target.value).map(name=>'<option value="'+esc(name)+'"></option>').join('');
    return;
- }if(target.dataset.editEquipment!==undefined){switchSessionEquipment(Number(target.dataset.editEquipment),target.value);return;}if(target.id==='editSessionDay'&&editingSession){try{captureSessionEditor();renderSessionEditor();}catch(err){toast(err.message);}return;}if(target.id==='workoutDate'){if(validWorkoutDate(target.value)){workoutDate=target.value;workoutDateCustomized=workoutDate!==today();render();}else{target.value=workoutDate;toast('Choose a valid workout date, not in the future.');}return;}if(target.id==='gymSelect'){if(tab==='history'){if(target.value===ALL_BRANCHES||db.gyms.some(g=>g.id===target.value))historyBranchSelection=target.value;}else if(target.value===ALL_BRANCHES){allBranches=true;}else if(db.gyms.some(g=>g.id===target.value)){allBranches=false;db.currentGymId=target.value;saveDB();}render();return;}if(target.id==='unitSelect'){const next=target.value;if(next!== 'kg' && next !== 'lb')return; db.settings.unit=next;saveDB();render();return;}
+ }
+ if(target.dataset.editNameSuggestion!==undefined){
+   if(target.value){
+     const name=target.closest('[data-edit-log]')?.querySelector('[data-edit-name]');
+     if(name)name.value=target.value;
+   }
+   return;
+ }
+ if(target.dataset.editEquipment!==undefined){switchSessionEquipment(Number(target.dataset.editEquipment),target.value);return;}if(target.id==='editSessionDay'&&editingSession){try{captureSessionEditor();renderSessionEditor();}catch(err){toast(err.message);}return;}if(target.id==='workoutDate'){if(validWorkoutDate(target.value)){workoutDate=target.value;workoutDateCustomized=workoutDate!==today();render();}else{target.value=workoutDate;toast('Choose a valid workout date, not in the future.');}return;}if(target.id==='gymSelect'){if(tab==='history'){if(target.value===ALL_BRANCHES||db.gyms.some(g=>g.id===target.value))historyBranchSelection=target.value;}else if(target.value===ALL_BRANCHES){allBranches=true;}else if(db.gyms.some(g=>g.id===target.value)){allBranches=false;db.currentGymId=target.value;saveDB();}render();return;}if(target.id==='unitSelect'){const next=target.value;if(next!== 'kg' && next !== 'lb')return; db.settings.unit=next;saveDB();render();return;}
  if(target.dataset.equip){switchEquipment(target.dataset.equip,target.value);return;}
  if(target.dataset.setInput){
    updateSetInput(target);
