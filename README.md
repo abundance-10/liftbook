@@ -60,5 +60,11 @@ When updating the training program, keep these files synchronized:
 4. Update version references and service worker cache.
 5. Test the native Plan tab and verify identical PDF content.
 
+The document header and footer both read:
+`LIFTBOOK | TRAINING PROGRAM | VERSION 28`.
+The two page subtitles are `Workout Plan` and
+`Weekly Muscle Coverage`. Keep all text identical across formats.
+The native app reflows cards on phones; the PDF preserves A4 pages.
+
 Workout logs, gym equipment IDs, and historical records must remain intact.
 Google Drive is not used. GitHub Pages hosts the public plan PDF.
