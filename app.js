@@ -173,6 +173,8 @@ function preparedSets(ex,equipId){
     repsInitialized:true,
     baselineWeight:firstWeight,
     baselineReps:ex.optional?'':String(ex.max),
+    acknowledged:false,
+    changedByUser:false,
     done:false,
     weightAuto:i>0
   }));
@@ -185,8 +187,9 @@ function sameDraftValue(a,b){
 }
 function isLoggedSet(set){
   if(!set || set.reps==='' || !Number.isInteger(+set.reps) || +set.reps<=0)return false;
-  return !sameDraftValue(set.weight,set.baselineWeight)
-    || !sameDraftValue(set.reps,set.baselineReps);
+  return set.acknowledged===true || (set.changedByUser===true
+    && (!sameDraftValue(set.weight,set.baselineWeight)
+    || !sameDraftValue(set.reps,set.baselineReps)));
 }
 function isValidReps(value){
   return value==='' || (Number.isInteger(+value)&&+value>=0&&+value<=99);
@@ -282,7 +285,7 @@ function exerciseCard(ex,idx){
     <div class="ex-fields"><div><label for="equipment-${esc(ex.id)}" class="label">${ex.kind==='Machine'||ex.kind==='Cable'?'Machine / station':'Equipment'}</label><select class="equip-select" data-equip="${esc(ex.id)}" id="equipment-${esc(ex.id)}">${options}</select></div><button class="btn small" data-action="addMachine" data-exid="${esc(ex.id)}">+ New</button></div>
     <div class="machine-caption"><strong>${esc(machineInfo)}</strong></div>${equipment?.notes?`<div class="machine-notes">${esc(equipment.notes)}</div>`:""}${allHistory}
     <div class="set-table"><div class="set-head"><span>Set</span><span>kg</span><span>Reps</span><span>lb</span></div>
-    ${entry.sets.map((set,i)=>`<div class="set-line ${isLoggedSet(set)?'complete':''}" data-set-row="${i}"><span class="set-n">${i+1}</span><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} kilograms" placeholder="kg" data-set-input="weight" data-unit="kg" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(set.weight,unit,'kg'))}"><div class="reps-stepper"><input type="number" inputmode="numeric" min="0" max="99" step="1" aria-label="${esc(ex.name)} set ${i+1} repetitions" placeholder="${ex.optional?'Reps':ex.max}" data-set-input="reps" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(set.reps)}"><div class="reps-arrows"><button type="button" data-action="stepReps" data-dir="1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Increase repetitions for ${esc(ex.name)} set ${i+1}">▲</button><button type="button" data-action="stepReps" data-dir="-1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Decrease repetitions for ${esc(ex.name)} set ${i+1}">▼</button></div></div><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} pounds" placeholder="lb" data-set-input="weight" data-unit="lb" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(set.weight,unit,'lb'))}"></div>`).join('')}</div>
+    ${entry.sets.map((set,i)=>`<div class="set-line ${isLoggedSet(set)?'complete':''}" data-set-row="${i}"><button type="button" class="set-n set-confirm ${isLoggedSet(set)?'confirmed':''}" data-action="confirmSet" data-exid="${esc(ex.id)}" data-i="${i}" aria-pressed="${isLoggedSet(set)}" aria-label="${isLoggedSet(set)?'Unconfirm':'Confirm'} ${esc(ex.name)} set ${i+1}" title="Tap to confirm this set">${i+1}</button><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} kilograms" placeholder="kg" data-set-input="weight" data-unit="kg" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(set.weight,unit,'kg'))}"><div class="reps-stepper"><input type="number" inputmode="numeric" min="0" max="99" step="1" aria-label="${esc(ex.name)} set ${i+1} repetitions" placeholder="${ex.optional?'Reps':ex.max}" data-set-input="reps" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(set.reps)}"><div class="reps-arrows"><button type="button" data-action="stepReps" data-dir="1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Increase repetitions for ${esc(ex.name)} set ${i+1}">▲</button><button type="button" data-action="stepReps" data-dir="-1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Decrease repetitions for ${esc(ex.name)} set ${i+1}">▼</button></div></div><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} pounds" placeholder="lb" data-set-input="weight" data-unit="lb" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(set.weight,unit,'lb'))}"></div>`).join('')}</div>
     <div class="ex-footer"><span class="prior">${prev?`Last: ${prev.sets.map(s=>s.reps?`${displayWeight(s.weightKg,equipment)} × ${s.reps}`:'').filter(Boolean).join(', ')}`:'New equipment history'}</span>${ready?'<span class="ready">↑ First set reached rep target</span>':''}</div>
   </article>`;
 }
@@ -328,7 +331,7 @@ function viewWorkout(){
   <div class="session-overview"><div><strong>Day ${db.day} · ${allBranches?'All branches':esc(gym().name)}</strong><div class="muted tiny">${prettyDate(workoutDate)} · ${dayExercises.filter(x=>!x.optional).length} exercises</div></div><span class="summary-chip" id="completeChip">${allBranches?'View only':`${completed} / ${total} ready`}</span></div>
   ${allBranches?'':`<div class="workout-date-row"><label for="workoutDate">Workout date</label><input id="workoutDate" type="date" max="${today()}" value="${esc(workoutDate)}" aria-label="Workout date"></div>`}
   <input class="text-input" id="workoutSearch" type="search" autocomplete="off" placeholder="Search exercise or machine" aria-label="Search exercises or machines" value="${esc(workoutSearch)}">
-  ${allBranches?'':'<p class="workout-set-hint">Max reps and previous weights are suggestions. Change either to enable saving.</p>'}
+  ${allBranches?'':'<p class="workout-set-hint">Previous weights and max reps are suggestions. Change a value or tap its set number to confirm.</p>'}
   ${allBranches?'<p class="all-branch-notice">Viewing machine records from every gym. Select one branch to log a workout.</p>':''}
   <div id="exerciseList">${renderWorkoutResults()}</div>
   ${allBranches?'':`<div class="form-actions"><button class="btn" data-action="clearDraft">Clear entries</button><button class="btn primary" data-action="saveSession" ${hasChangedSets()?'':'disabled'}>Save workout</button></div>`}
@@ -570,6 +573,7 @@ function updateSetInput(target){
         following.weightAuto=true;
         following.weight=current.weight;
         following.weightEdited=!sameDraftValue(following.weight,following.baselineWeight);
+        following.changedByUser=true;
         const otherRow=target.closest('[data-ex-card]')?.querySelector('[data-set-row="'+j+'"]');
         for(const u of ['kg','lb']){
           const input=otherRow?.querySelector('[data-set-input="weight"][data-unit="'+u+'"]');
@@ -578,6 +582,7 @@ function updateSetInput(target){
       }
     }
   }else current.reps=value;
+  current.changedByUser=true;
   if(field==='weight')current.weightEdited=!sameDraftValue(current.weight,current.baselineWeight);
   else current.repsEdited=!sameDraftValue(current.reps,current.baselineReps);
   saveDB();
@@ -587,7 +592,15 @@ function refreshSetUI(ex){
   const entry=getDraftEntry(ex);
   const card=$('[data-ex-card="'+ex.id+'"]');
   entry.sets.forEach((set,i)=>{
-    card?.querySelector('[data-set-row="'+i+'"]')?.classList.toggle('complete',isLoggedSet(set));
+    const row=card?.querySelector('[data-set-row="'+i+'"]');
+    const completed=isLoggedSet(set);
+    row?.classList.toggle('complete',completed);
+    const button=row?.querySelector('[data-action="confirmSet"]');
+    if(button){
+      button.classList.toggle('confirmed',completed);
+      button.setAttribute('aria-pressed',String(completed));
+      button.setAttribute('aria-label',(completed?'Unconfirm':'Confirm')+' '+ex.name+' set '+(i+1));
+    }
   });
   const total=EXERCISES.filter(x=>x.day===db.day&&!x.optional).reduce((n,x)=>n+x.sets,0);
   const chip=$('#completeChip');
@@ -602,9 +615,24 @@ function changeReps(exId,i,delta){
   const current=set.reps===''?0:+set.reps;
   if(!Number.isFinite(current))return;
   set.reps=String(Math.min(99,Math.max(0,current+delta)));
+  set.changedByUser=true;
   set.repsEdited=!sameDraftValue(set.reps,set.baselineReps);
   const input=$('[data-ex-card="'+exId+'"] [data-set-row="'+i+'"] [data-set-input="reps"]');
   if(input)input.value=set.reps;
+  saveDB();
+  refreshSetUI(ex);
+}
+function confirmDraftSet(exId,index){
+  const ex=getEx(exId);
+  if(!ex||!Number.isInteger(index)||index<0||index>=ex.sets)return;
+  const set=getDraftEntry(ex).sets[index];
+  if(set.reps===''||!Number.isInteger(+set.reps)||+set.reps<=0){
+    toast('Enter repetitions before confirming this set.');
+    return;
+  }
+  const wasConfirmed=isLoggedSet(set);
+  set.acknowledged=!wasConfirmed;
+  if(wasConfirmed)set.changedByUser=false;
   saveDB();
   refreshSetUI(ex);
 }
@@ -645,6 +673,7 @@ function handleClick(event){
   else if(a==='closeModal'){editingSession=null;editingMachineNames={};closeModal();}
   else if(a==='help')showHelp();
   else if(a==='stepReps')changeReps(button.dataset.exid,Number(button.dataset.i),Number(button.dataset.dir));
+  else if(a==='confirmSet')confirmDraftSet(button.dataset.exid,Number(button.dataset.i));
   else if(a==='clearDraft'){if(allBranches)return;if(confirm('Clear entered reps and weights for this day?')){delete db.drafts[draftKey()];saveDB();render();toast('Draft cleared.');}}
   else if(a==='saveSession')saveSession();
   else if(a==='export')exportData();
