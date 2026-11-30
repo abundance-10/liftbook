@@ -41,3 +41,21 @@ Visit **More → Backup & restore** and export a backup before first sign-in
 on a second device. For simultaneous offline edits, the last uploaded
 version of an individual record may override an earlier version.
 Each device's default unit and selected day stay device-local.
+
+## Downloadable workout program
+
+`workout-plan.pdf` is Liftbook's downloadable two-page routine reference.
+It reproduces the exercise prescription and muscle coverage of the user's
+**version 28** plan. The hosted export is reformatted; it is not a
+byte-for-byte copy of the originally supplied PDF.
+
+The **Workout** and **More** tabs provide independent View and Download links.
+The file uses a stable path so the same link keeps working across revisions.
+
+For every program change, update both:
+1. `app.js`, including affected exercises, reps, sets, and rest periods.
+2. `workout-plan.pdf`, including the weekly muscle coverage and volume labels.
+
+Update the displayed version label and service-worker assets together.
+Keep all existing equipment IDs and workout records unchanged.
+The PDF is stored publicly in GitHub Pages, not Google Drive.
