@@ -115,3 +115,57 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
 /* Keep the Branches / Machines label readable on narrow iPhones. */
 .tab span{max-width:88px;text-align:center;white-space:normal;line-height:1.15}
 @media(max-width:390px){.tab span{font-size:10px;max-width:76px}}
+
+/* Workout search and safe cross-branch overview. */
+#workoutSearch,#machineSearch{
+  display:block;
+  width:100%;
+  margin:12px 0 14px;
+  border-color:#38526f;
+  background:#102137;
+  color:#f0f6ff;
+  -webkit-appearance:none;
+  appearance:none;
+}
+#workoutSearch:focus-visible,#machineSearch:focus-visible{
+  outline:2px solid #75baff;
+  outline-offset:1px;
+}
+.all-branch-notice{
+  background:#153351;
+  border:1px solid #375c83;
+  border-radius:11px;
+  padding:10px 12px;
+  color:#c6e1ff;
+  font-size:12px;
+  line-height:1.4;
+  margin:10px 0 14px;
+}
+.all-branch-records{
+  margin-top:10px;
+  border-top:1px solid var(--line);
+}
+.all-branch-row{
+  display:flex;
+  gap:10px;
+  justify-content:space-between;
+  align-items:center;
+  padding:11px 0;
+  border-bottom:1px solid var(--line);
+  font-size:12px;
+}
+.all-branch-row>div:first-child{min-width:0}
+.all-branch-row strong{
+  color:#a6d4ff;
+  display:block;
+  font-size:11px;
+  margin-bottom:3px;
+}
+.all-branch-row span{display:block;overflow-wrap:anywhere}
+.all-branch-load{
+  min-width:0;
+  max-width:54%;
+  text-align:right;
+  color:#eff6ff;
+  font-variant-numeric:tabular-nums;
+}
