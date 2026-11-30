@@ -49,7 +49,7 @@ It reproduces the exercise prescription and muscle coverage of the user's
 **version 28** plan. The hosted export is reformatted; it is not a
 byte-for-byte copy of the originally supplied PDF.
 
-The **Workout** and **More** tabs provide independent View and Download links.
+The **Workout** and **More** tabs open the same in-app PDF viewer. It stays inside Liftbook and has a readable list fallback for iPhone. A separate Download link saves the standalone PDF.
 The file uses a stable path so the same link keeps working across revisions.
 
 For every program change, update both:
