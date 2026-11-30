@@ -42,20 +42,23 @@ on a second device. For simultaneous offline edits, the last uploaded
 version of an individual record may override an earlier version.
 Each device's default unit and selected day stay device-local.
 
-## Downloadable workout program
+## Native Workout Plan and matching PDF
 
-`workout-plan.pdf` is Liftbook's downloadable two-page routine reference.
-It reproduces the exercise prescription and muscle coverage of the user's
-**version 28** plan. The hosted export is reformatted; it is not a
-byte-for-byte copy of the originally supplied PDF.
+Version 28 is displayed in the fifth bottom tab, **Workout Plan**.
+The original PDF's complete routine, head-to-toe primary and additional
+muscle coverage, and progression rules are preserved in the app.
 
-The **Workout** and **More** tabs open the same in-app PDF viewer. It stays inside Liftbook and has a readable list fallback for iPhone. A separate Download link saves the standalone PDF.
-The file uses a stable path so the same link keeps working across revisions.
+The workout prescriptions come directly from `EXERCISES` in `app.js`.
+Coverage labels and explanations come from `plan.js`.
+The native Plan page and downloadable `workout-plan.pdf` are generated
+from those same sources. Both use Liftbook's dark visual theme.
 
-For every program change, update both:
-1. `app.js`, including affected exercises, reps, sets, and rest periods.
-2. `workout-plan.pdf`, including the weekly muscle coverage and volume labels.
+When updating the training program, keep these files synchronized:
+1. Update relevant exercises, reps, sets, rest, and RIR in `app.js`.
+2. Update muscle exposures and notes in `plan.js`, when affected.
+3. Regenerate `workout-plan.pdf` using `LiftbookPlan.createPdf()`.
+4. Update version references and service worker cache.
+5. Test the native Plan tab and verify identical PDF content.
 
-Update the displayed version label and service-worker assets together.
-Keep all existing equipment IDs and workout records unchanged.
-The PDF is stored publicly in GitHub Pages, not Google Drive.
+Workout logs, gym equipment IDs, and historical records must remain intact.
+Google Drive is not used. GitHub Pages hosts the public plan PDF.
