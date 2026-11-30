@@ -86,10 +86,9 @@ function lastMatchingMachineLog(exId,equipId){
   const selected=db.equipment.find(e=>e.id===equipId);
   if(!selected)return null;
   const own=lastLog(exId,equipId);
-  if(own)return {...own,isMatch:false,source:selected};
+  let best=own ? {...own,isMatch:false,source:selected} : null;
   const name=normalizeMachine(selected.name);
-  if(!name||genericMachines.has(name))return null;
-  let best=null;
+  if(!name||genericMachines.has(name))return best;
   for(const candidate of db.equipment){
     if(candidate.id===equipId||candidate.gymId===selected.gymId||candidate.exerciseId!==exId||candidate.archived||normalizeMachine(candidate.name)!==name)continue;
     const previous=lastLog(exId,candidate.id);
