@@ -14,13 +14,13 @@ const EXERCISES = [
   { id:'cable-lateral', day:1, name:'Cable Low Lateral Raise', sets:2, min:6, max:8, rir:'0–1', rest:120, kind:'Cable' },
   // Day 2
   { id:'bent-row', day:2, name:'Barbell Bent-Over Row', sets:2, min:4, max:6, rir:'1–2', rest:240, kind:'Barbell' },
+  { id:'hanging-raise', day:2, name:'Hanging Leg Raise', sets:2, min:12, max:15, rir:'0–1', rest:90, kind:'Bodyweight' },
   { id:'lat-pulldown', day:2, name:'Cable Lat Pulldown', sets:2, min:4, max:6, rir:'0–1', rest:180, kind:'Cable' },
   { id:'cable-row', day:2, name:'Cable Row (to Abs)', sets:2, min:4, max:6, rir:'0–1', rest:180, kind:'Cable' },
-  { id:'pull-up-optional', day:2, name:'Pull-Ups (30-Rep Challenge)', sets:1, min:0, max:0, rir:'0', rest:0, kind:'Bodyweight', optional:true },
+  { id:'calf-raise', day:2, name:'Calf Raise', sets:2, min:8, max:10, rir:'0–1', rest:90, kind:'Machine' },
   { id:'db-curl', day:2, name:'Dumbbell Curl', sets:2, min:8, max:10, rir:'0–1', rest:120, kind:'Dumbbell' },
   { id:'hammer-curl', day:2, name:'Hammer Curl', sets:2, min:8, max:10, rir:'0–1', rest:120, kind:'Dumbbell' },
-  { id:'hanging-raise', day:2, name:'Hanging Leg Raise', sets:2, min:12, max:15, rir:'0–1', rest:90, kind:'Bodyweight' },
-  { id:'calf-raise', day:2, name:'Calf Raise', sets:2, min:8, max:10, rir:'0–1', rest:90, kind:'Machine' },
+  { id:'pull-up-optional', day:2, name:'Pull-Ups (30-Rep Challenge)', sets:1, min:0, max:0, rir:'0', rest:0, kind:'Bodyweight', optional:true },
   // Day 3
   { id:'leg-press', day:3, name:'Leg Press', sets:2, min:4, max:6, rir:'0–1', rest:240, kind:'Machine' },
   { id:'rdl', day:3, name:'Romanian Deadlift', sets:2, min:4, max:6, rir:'1–2', rest:240, kind:'Barbell' },
@@ -430,13 +430,21 @@ function viewWorkout(){
   ${allBranches?'':`<div class="form-actions"><button class="btn" data-action="clearDraft">Clear entries</button><button class="btn primary" data-action="saveSession" ${hasChangedSets()?'':'disabled'}>Save workout</button></div>`}
   <p class="note">${allBranches?'Read-only comparison. Select a branch to enter weights and save workouts.':'Weights are tracked per machine. Your draft saves automatically. Saving confirms your recorded sets.'}</p></div>`;
 }
+// Display saved workout logs in their current plan order.
+ // Preserve the original stored sessions and every recorded set.
+function orderedSessionLogs(session){
+  const indices=new Map(EXERCISES.filter(ex=>ex.day===session.day).map((ex,i)=>[ex.id,i]));
+  return session.logs.slice().sort((a,b)=>
+    (indices.get(a.exId)??Number.MAX_SAFE_INTEGER)-(indices.get(b.exId)??Number.MAX_SAFE_INTEGER)
+  );
+}
 function viewHistory(){
  const filtered=db.sessions.filter(s=>historyBranchSelection===ALL_BRANCHES || s.gymId===historyBranchSelection).slice().sort((a,b)=>compareSessions(b,a));
  const totalSets=filtered.reduce((n,s)=>n+s.logs.reduce((m,l)=>m+l.sets.length,0),0);
  return `<div class="hero"><div><span class="kicker">Training history</span><h1>Your progress.</h1><p class="subtitle">Review previous loads across your gym branches.</p></div></div>${gymSwitch()}
  <div class="tile-grid"><div class="tile"><div class="value">${filtered.length}</div><div class="unit">Workouts</div></div><div class="tile"><div class="value">${totalSets}</div><div class="unit">Sets logged</div></div><div class="tile"><div class="value">${new Set(filtered.map(s=>s.date)).size}</div><div class="unit">Training days</div></div></div>
  <div class="section-bar"><h2>Saved workouts</h2></div>
- ${filtered.length?filtered.map(s=>{const expanded=expandedHistorySessions.has(s.id);return `<article class="history-item" data-history-card="${esc(s.id)}"><div class="history-item-header"><div class="history-item-meta"><strong>${historyBranchSelection===ALL_BRANCHES?esc(db.gyms.find(g=>g.id===s.gymId)?.name||'Unknown branch')+' · ':''}Day ${s.day} · ${prettyDate(s.date)}</strong><div class="muted tiny">${s.logs.length} exercises · ${s.logs.reduce((n,x)=>n+x.sets.length,0)} sets</div></div><div class="history-card-actions"><button type="button" class="btn small" data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="history-detail-${esc(s.id)}">${expanded?'Hide':'View'}</button><button type="button" class="btn small primary" data-action="editSession" data-session="${esc(s.id)}">Edit</button><button type="button" class="btn small danger" data-action="deleteSession" data-session="${esc(s.id)}">Delete</button></div></div><div class="history-detail" id="history-detail-${esc(s.id)}" ${expanded?'':'hidden'}>${s.logs.map(log=>{const ex=getEx(log.exId);const machine=db.equipment.find(m=>m.id===log.equipId);return `<div class="history-ex"><strong>${esc(ex?.name||log.exId)}</strong><div>${esc(machine?.name||'Equipment')} · ${log.sets.map((set,i)=>`Set ${i+1}: ${displayWeight(set.weightKg,machine)} × ${set.reps}${set.rir!=null && set.rir!==''?` · ${esc(set.rir)} RIR`:''}`).join(' | ')}</div></div>`;}).join('')}</div></article>`;}).join(''):'<div class="empty"><strong>No workouts here yet</strong>Save a workout to start tracking this branch.</div>'}
+ ${filtered.length?filtered.map(s=>{const expanded=expandedHistorySessions.has(s.id);return `<article class="history-item" data-history-card="${esc(s.id)}"><div class="history-item-header"><div class="history-item-meta"><strong>${historyBranchSelection===ALL_BRANCHES?esc(db.gyms.find(g=>g.id===s.gymId)?.name||'Unknown branch')+' · ':''}Day ${s.day} · ${prettyDate(s.date)}</strong><div class="muted tiny">${s.logs.length} exercises · ${s.logs.reduce((n,x)=>n+x.sets.length,0)} sets</div></div><div class="history-card-actions"><button type="button" class="btn small" data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="history-detail-${esc(s.id)}">${expanded?'Hide':'View'}</button><button type="button" class="btn small primary" data-action="editSession" data-session="${esc(s.id)}">Edit</button><button type="button" class="btn small danger" data-action="deleteSession" data-session="${esc(s.id)}">Delete</button></div></div><div class="history-detail" id="history-detail-${esc(s.id)}" ${expanded?'':'hidden'}>${orderedSessionLogs(s).map(log=>{const ex=getEx(log.exId);const machine=db.equipment.find(m=>m.id===log.equipId);return `<div class="history-ex"><strong>${esc(ex?.name||log.exId)}</strong><div>${esc(machine?.name||'Equipment')} · ${log.sets.map((set,i)=>`Set ${i+1}: ${displayWeight(set.weightKg,machine)} × ${set.reps}${set.rir!=null && set.rir!==''?` · ${esc(set.rir)} RIR`:''}`).join(' | ')}</div></div>`;}).join('')}</div></article>`;}).join(''):'<div class="empty"><strong>No workouts here yet</strong>Save a workout to start tracking this branch.</div>'}
  <p class="note">Choose All branches to see every saved workout together.</p>`;
 }
 
@@ -568,6 +576,8 @@ function openSessionEditor(sessionId){
 function renderSessionEditor(){
   if(!editingSession)return;
   const session=editingSession;
+  // This is a working copy, not the saved historical session.
+  session.logs=orderedSessionLogs(session);
   const branch=db.gyms.find(g=>g.id===session.gymId)?.name||'Unknown branch';
   const choices=EXERCISES.filter(ex=>ex.day===session.day&&!session.logs.some(log=>log.exId===ex.id)&&db.equipment.some(eq=>eq.gymId===session.gymId&&eq.exerciseId===ex.id));
   modal(`<form id="editSessionForm">
