@@ -759,3 +759,14 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
   .workout-page .weight-stepper{grid-template-columns:minmax(0,1fr) 19px;gap:2px}
   .workout-page .weight-stepper input{font-size:11px;padding:4px 2px 4px 3px}
 }
+
+/* Bodyweight exercises always display fixed 0.00 in both units. */
+.workout-page .weight-stepper.fixed-weight{
+  grid-template-columns:minmax(0,1fr);
+}
+.workout-page .weight-stepper.fixed-weight input[readonly]{
+  opacity:1;
+  color:#d7e8f9;
+  cursor:default;
+  font-variant-numeric:tabular-nums;
+}
