@@ -112,14 +112,30 @@ function lastMatchingMachineLog(exId,equipId){
 }
 function draftKey(){return db.currentGymId + '|' + db.day;}
 function getDraft(){const key=draftKey();if(!db.drafts[key]) db.drafts[key]={createdAt:new Date().toISOString(),entries:{}};return db.drafts[key];}
-function preparedSets(ex,equipId){const previous=lastMatchingMachineLog(ex.id,equipId);const unit=equipmentUnit(db.equipment.find(eq=>eq.id===equipId));return Array.from({length:ex.sets},(_,i)=>({weight:previous?.sets?.[i]?.weightKg==null?'':fromKg(previous.sets[i].weightKg,unit),reps:''}));}
+function preparedSets(ex,equipId){
+  const previous=lastMatchingMachineLog(ex.id,equipId);
+  const unit=equipmentUnit(db.equipment.find(eq=>eq.id===equipId));
+  const firstWeight=previous?.sets?.[0]?.weightKg==null?'':fromKg(previous.sets[0].weightKg,unit);
+  return Array.from({length:ex.sets},(_,i)=>({
+    weight:firstWeight,
+    reps:ex.optional?'':String(ex.max),
+    done:false,
+    weightAuto:i>0
+  }));
+}
+function isLoggedSet(set){
+  return Boolean(set && set.reps!=='' && Number.isInteger(+set.reps) && +set.reps>0 && set.done!==false);
+}
+function isValidReps(value){
+  return value==='' || (Number.isInteger(+value)&&+value>=0&&+value<=99);
+}
 function getDraftEntry(ex){const d=getDraft();const equipments=ensureEquip(ex);let entry=d.entries[ex.id];if(!entry || !equipments.some(x=>x.id===entry.equipId)) {
   entry={equipId:equipments[0].id,sets:preparedSets(ex,equipments[0].id)};d.entries[ex.id]=entry;saveDB();
 }
 return entry;
 }
 function getSetCount(){return EXERCISES.filter(e=>!e.optional).reduce((n,ex)=>n+ex.sets,0);}
-function completedInDraft(){if(allBranches)return 0;const draft=getDraft();return EXERCISES.filter(ex=>ex.day===db.day && !ex.optional).reduce((n,ex)=>n+(draft.entries[ex.id]?.sets||[]).filter(s=>s.reps!=='' && Number.isFinite(+s.reps) && +s.reps>0).length,0);}
+function completedInDraft(){if(allBranches)return 0;const draft=getDraft();return EXERCISES.filter(ex=>ex.day===db.day && !ex.optional).reduce((n,ex)=>n+(draft.entries[ex.id]?.sets||[]).filter(isLoggedSet).length,0);}
 function otherBranchHistory(exId){
   const results=[];
   for(const branch of db.gyms){
@@ -142,7 +158,7 @@ function exerciseCard(ex,idx){
   const prev=lastMatchingMachineLog(ex.id,entry.equipId);
   const prevFirst=prev?.sets?.[0];
   const ready=!ex.optional && prevFirst && prevFirst.reps >= ex.max && ex.max>0;
-  const logged=entry.sets.filter(s=>Number(s.reps)>0).length;
+  const logged=entry.sets.filter(isLoggedSet).length;
   const machineInfo=prev ? `${prev.isMatch?'Matching '+prev.sourceGym+' machine':'Last on this machine'} · Day ${prev.sessionDay} · ${prettyDate(prev.sessionDate)} · ${prev.sets.map(set=>set.reps?`${displayWeight(set.weightKg,equipment)} × ${set.reps}`:'').filter(Boolean).join(' / ')}` : 'No history for this gym / machine yet';
   const otherGyms=otherBranchHistory(ex.id);
   const options=machines.map(m=>`<option value="${esc(m.id)}" ${m.id===entry.equipId?'selected':''}>${esc(m.name)}</option>`).join('');
@@ -150,8 +166,9 @@ function exerciseCard(ex,idx){
     <div class="ex-title-row"><span class="ex-num">${ex.optional?'+':String(idx+1).padStart(2,'0')}</span><div class="grow"><div class="exercise-title">${esc(ex.name)}</div><div class="exercise-meta">${ex.optional?'1 OPTIONAL SET · MAX CLEAN REPS':`${ex.sets} SETS · ${ex.min}–${ex.max} REPS`} · ${ex.rir} RIR · ${timestr(ex.rest)}</div></div>${logged===ex.sets?'<span class="tag">Logged</span>':''}</div>
     <div class="ex-fields"><div><label for="equipment-${esc(ex.id)}" class="label">${ex.kind==='Machine'||ex.kind==='Cable'?'Machine / station':'Equipment'}</label><select class="equip-select" data-equip="${esc(ex.id)}" id="equipment-${esc(ex.id)}">${options}</select></div><button class="btn small" data-action="addMachine" data-exid="${esc(ex.id)}">+ New</button></div>
     <div class="machine-caption"><strong>${esc(machineInfo)}</strong></div>${equipment?.notes?`<div class="machine-notes">${esc(equipment.notes)}</div>`:""}${otherGyms.length?`<div class="other-branches"><strong>Other branches (machines may differ)</strong>${otherGyms.map(value=>`<div>${esc(value)}</div>`).join("")}</div>`:""}
-    <div class="set-table"><div class="set-head"><span>Set</span><span>kg</span><span>lb</span><span>Reps</span></div>
-    ${entry.sets.map((s,i)=>`<div class="set-line ${+s.reps>0?'complete':''}" data-set-row="${i}"><span class="set-n">${i+1}</span><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} kilograms" placeholder="kg" data-set-input="weight" data-unit="kg" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(s.weight,unit,'kg'))}"><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} pounds" placeholder="lb" data-set-input="weight" data-unit="lb" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(s.weight,unit,'lb'))}"><input type="number" inputmode="numeric" min="0" max="99" step="1" aria-label="${esc(ex.name)} set ${i+1} repetitions" placeholder="${esc(prev?.sets?.[i]?.reps || "—")}" title="Previous reps are hints. Enter reps after this set." data-set-input="reps" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(s.reps)}"></div>`).join('')}</div>
+    <div class="set-table"><div class="set-head"><span>Set</span><span>kg</span><span>Reps</span><span>lb</span></div>
+    ${entry.sets.map((set,i)=>`<div class="set-line ${isLoggedSet(set)?'complete':''}" data-set-row="${i}"><button type="button" class="set-toggle ${isLoggedSet(set)?'logged':''}" data-action="toggleSet" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="${isLoggedSet(set)?'Unmark':'Mark'} ${esc(ex.name)} set ${i+1} as logged" aria-pressed="${isLoggedSet(set)}"><span class="set-n">${i+1}</span><span class="set-tick" aria-hidden="true">${isLoggedSet(set)?'✓':'○'}</span></button><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} kilograms" placeholder="kg" data-set-input="weight" data-unit="kg" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(set.weight,unit,'kg'))}"><div class="reps-stepper"><input type="number" inputmode="numeric" min="0" max="99" step="1" aria-label="${esc(ex.name)} set ${i+1} repetitions" placeholder="${ex.optional?'Reps':ex.max}" data-set-input="reps" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(set.reps)}"><div class="reps-arrows"><button type="button" data-action="stepReps" data-dir="1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Increase repetitions for ${esc(ex.name)} set ${i+1}">▲</button><button type="button" data-action="stepReps" data-dir="-1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Decrease repetitions for ${esc(ex.name)} set ${i+1}">▼</button></div></div><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(ex.name)} set ${i+1} pounds" placeholder="lb" data-set-input="weight" data-unit="lb" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(inputWeight(set.weight,unit,'lb'))}"></div>`).join('')}</div>
+    <div class="set-help">Max reps prefilled. Enter weights or tap set numbers to log completed sets.</div>
     <div class="ex-footer"><span class="prior">${prev?`Last: ${prev.sets.map(s=>s.reps?`${displayWeight(s.weightKg,equipment)} × ${s.reps}`:'').filter(Boolean).join(', ')}`:'New equipment history'}</span>${ready?'<span class="ready">↑ First set reached rep target</span>':''}</div>
   </article>`;
 }
@@ -191,7 +208,7 @@ function viewWorkout(){
   const dayExercises=EXERCISES.filter(ex=>ex.day===db.day);
   const total=dayExercises.filter(x=>!x.optional).reduce((sum,x)=>sum+x.sets,0);
   const completed=allBranches?0:completedInDraft();
-  return `<div class="hero"><div><span class="kicker">Workout log</span><h1>Build your record.</h1><p class="subtitle">Different branches. Separate machine histories.</p></div></div>
+  return `<div class="workout-page"><div class="hero"><div><span class="kicker">Workout log</span><h1>Build your record.</h1><p class="subtitle">Different branches. Separate machine histories.</p></div></div>
   ${gymSwitch()}
   <div class="day-picker">${DAYS.map(d=>{const c=EXERCISES.filter(x=>x.day===d&&!x.optional).reduce((sum,x)=>sum+x.sets,0);return `<button class="day-btn ${db.day===d?'selected':''}" data-action="day" data-day="${d}"><strong>Day ${d}</strong><small>${c} sets</small></button>`;}).join('')}</div>
   <div class="session-overview"><div><strong>Day ${db.day} · ${allBranches?'All branches':esc(gym().name)}</strong><div class="muted tiny">${prettyDate(workoutDate)} · ${dayExercises.filter(x=>!x.optional).length} exercises</div></div><span class="summary-chip" id="completeChip">${allBranches?'View only':`${completed} / ${total} sets`}</span></div>
@@ -200,7 +217,7 @@ function viewWorkout(){
   ${allBranches?'<p class="all-branch-notice">Viewing machine records from every gym. Select one branch to log a workout.</p>':''}
   <div id="exerciseList">${renderWorkoutResults()}</div>
   ${allBranches?'':`<div class="form-actions"><button class="btn" data-action="clearDraft">Clear entries</button><button class="btn primary" data-action="saveSession">Save workout</button></div>`}
-  <p class="note">${allBranches?'Read-only comparison. Select a branch to enter weights and save workouts.':'Weights are tracked per machine. Enter repetitions to complete sets. Your draft saves automatically.'}</p>`;
+  <p class="note">${allBranches?'Read-only comparison. Select a branch to enter weights and save workouts.':'Weights are tracked per machine. Mark completed sets before saving. Your draft saves automatically.'}</p></div>`;
 }
 function viewHistory(){
  const filtered=db.sessions.filter(s=>historyBranchSelection===ALL_BRANCHES || s.gymId===historyBranchSelection).slice().sort((a,b)=>compareSessions(b,a));
@@ -297,8 +314,8 @@ function updateSetInput(target){
   const chip=$('#completeChip');
   if(chip)chip.textContent=`${completed} / ${total} sets`;
 }
-function switchEquipment(exId, equipId){const ex=getEx(exId);const machines=getEquipList(exId);if(!ex||!machines.some(x=>x.id===equipId))return;const entry=getDraftEntry(ex);if(entry.equipId===equipId)return;if(entry.sets.some(s=>Number(s.reps)>0)&&!confirm('Switching equipment clears the current entries for this exercise. Continue?')){render();return;}entry.equipId=equipId;entry.sets=preparedSets(ex,equipId);saveDB();render();}
-function saveSession(){if(allBranches){toast('Select a branch before logging workouts.');return;}if(!validWorkoutDate(workoutDate)){toast('Choose a valid workout date, not in the future.');return;}const draft=getDraft();const logs=[];for(const ex of EXERCISES.filter(x=>x.day===db.day)){const entry=draft.entries[ex.id];if(!entry)continue;const sets=entry.sets.filter(s=>s.reps!==''&&Number.isInteger(+s.reps)&&+s.reps>0).map(s=>({weightKg:toKg(s.weight,equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId))),reps:+s.reps}));if(sets.length)logs.push({exId:ex.id,equipId:entry.equipId,sets});}
+function switchEquipment(exId, equipId){const ex=getEx(exId);const machines=getEquipList(exId);if(!ex||!machines.some(x=>x.id===equipId))return;const entry=getDraftEntry(ex);if(entry.equipId===equipId)return;if(entry.sets.some(isLoggedSet)&&!confirm('Switching equipment clears the current entries for this exercise. Continue?')){render();return;}entry.equipId=equipId;entry.sets=preparedSets(ex,equipId);saveDB();render();}
+function saveSession(){if(allBranches){toast('Select a branch before logging workouts.');return;}if(!validWorkoutDate(workoutDate)){toast('Choose a valid workout date, not in the future.');return;}const draft=getDraft();const logs=[];for(const ex of EXERCISES.filter(x=>x.day===db.day)){const entry=draft.entries[ex.id];if(!entry)continue;const sets=entry.sets.filter(isLoggedSet).map(s=>({weightKg:toKg(s.weight,equipmentUnit(db.equipment.find(eq=>eq.id===entry.equipId))),reps:+s.reps}));if(sets.length)logs.push({exId:ex.id,equipId:entry.equipId,sets});}
   if(!logs.length){toast('Enter reps for at least one set.');return;}
   const planned=EXERCISES.filter(x=>x.day===db.day&&!x.optional).reduce((s,x)=>s+x.sets,0);
   const completed=logs.filter(x=>x.exId!=='pull-up-optional').reduce((s,x)=>s+x.sets.length,0);
