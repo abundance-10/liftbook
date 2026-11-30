@@ -118,10 +118,10 @@ function fillEmptyNamedMachineDrafts(equipment){
     const entry=draft.entries?.[equipment.exerciseId];
     if(entry?.equipId!==equipment.id||!entry.sets?.length)continue;
     const first=entry.sets[0];
-    if(first.weight!==''&&first.weight!=null)continue;
+    if(first.weightEdited===true||first.repsEdited===true||first.done===true)continue;
     first.weight=value;
     for(const set of entry.sets.slice(1)){
-      if(set.weightAuto!==false&&(set.weight===''||set.weight==null)){
+      if(set.weightAuto!==false&&set.weightEdited!==true&&set.repsEdited!==true&&set.done!==true){
         set.weight=value;
         set.weightAuto=true;
       }
