@@ -377,3 +377,93 @@ body.plan-viewer-open{overflow:hidden}
   .plan-back{font-size:12px}
   .plan-viewer-body{padding:6px}
 }
+
+/* v28 Workout Plan: native dark UI, mirrored by the downloadable PDF. */
+.tabbar{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tab{min-width:0;min-height:63px;font-size:10px;padding:5px 2px;gap:4px;justify-content:flex-start}
+.tab span{max-width:86px;overflow-wrap:break-word;text-align:center;line-height:1.12}
+@media(max-width:390px){
+ .tab{font-size:9px;padding:5px 1px}
+ .tab svg{width:20px;height:20px}
+ .tab span{max-width:69px}
+}
+.lp-page{color:#eff6ff;font-size:13px}
+.lp-page h2,.lp-page h3{letter-spacing:-.2px}
+.lp-hero{
+ display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+ padding:22px 19px;margin:0 0 14px;
+ background:linear-gradient(125deg,#132a46,#0b1729);
+ border:1px solid #365474;border-radius:16px;
+}
+.lp-hero h1{font-size:26px;line-height:1.05;letter-spacing:-.8px;margin:7px 0}
+.lp-hero p{color:#bfd2e7;font-size:12px;margin:5px 0}
+.lp-hero .kicker{color:#8bd1ff}
+.lp-download{white-space:nowrap;flex:none;text-decoration:none}
+.lp-profile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:13px 0 21px}
+.lp-profile-cell{border:1px solid #2c4562;border-radius:12px;background:#15273e;padding:11px}
+.lp-profile-cell span{display:block;color:#9fbad4;font-size:10px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.lp-profile-cell strong{font-size:14px;color:#f1f7ff}
+.lp-section-head{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:23px 0 11px}
+.lp-section-head h2{margin:0;font-size:17px;color:#f2f7ff}
+.lp-section-head>span{font-size:11px;color:#80c5f7;font-weight:700;white-space:nowrap}
+.lp-days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lp-day{background:#15263d;border:1px solid #36506e;border-radius:12px;overflow:hidden;min-width:0}
+.lp-day header{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:13px 11px;background:#213b5a}
+.lp-day header strong{font-size:13px}
+.lp-day header span{font-size:10px;color:#9bcfff;white-space:nowrap}
+.lp-ex{padding:10px 10px 11px;border-top:1px solid #2e435d}
+.lp-ex-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.lp-ex-top strong{font-size:12px;line-height:1.3;min-width:0}
+.lp-ex-top span{font-size:9px;flex:none;color:#90c9ff;font-weight:700;white-space:nowrap}
+.lp-ex-bottom{display:flex;gap:5px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;margin-top:7px;color:#bdd4ec;font-size:10px}
+.lp-ex-bottom span:first-child{font-weight:700;color:#6cbeff}
+.lp-ex-bottom span:last-child{color:#a0b5cf}
+.lp-rules,.lp-volume,.lp-guide{background:#15263d;border:1px solid #36506e;border-radius:13px;padding:15px;margin:17px 0}
+.lp-rules h2,.lp-volume h2,.lp-guide h2{font-size:14px;letter-spacing:.1px;margin:0 0 11px;color:#eaf5ff}
+.lp-rule-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.lp-rule-grid strong{font-size:12px;color:#86caff}
+.lp-rule-grid p{margin:4px 0 0;line-height:1.5;color:#c7d7e9;font-size:12px}
+.lp-volume{background:#1b3450;border-color:#47769c}
+.lp-volume-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.lp-volume-grid div{padding:9px;border-radius:8px;background:#132943}
+.lp-volume-grid span{display:block;color:#a0bdd9;font-size:10px}
+.lp-volume-grid strong{display:block;color:#b7e1ff;font-size:14px;margin-top:3px}
+.lp-volume>p{margin:11px 0 0;color:#d0e5fb;font-size:12px}
+.lp-intro{color:#b7cce3;margin:0 0 13px;font-size:12px}
+.lp-muscle-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lp-muscle-col{min-width:0;border:1px solid #33516e;border-radius:12px;overflow:hidden;background:#14243b}
+.lp-muscle-col h3{background:#213b5a;padding:13px 12px;margin:0;font-size:13px;color:#b9e5ff}
+.lp-muscle-row{margin:0;padding:10px 12px;border-top:1px solid #2a415b}
+.lp-muscle-row:nth-of-type(even){background:#192c44}
+.lp-muscle-head{display:flex;gap:7px;align-items:flex-start;justify-content:space-between}
+.lp-muscle-head strong{font-size:11px;line-height:1.3;min-width:0}
+.lp-muscle-head span{font-size:10px;font-weight:800;color:#8fcaff;white-space:normal;text-align:right;max-width:44%}
+.lp-muscle-row p{font-size:10px;color:#acc5df;margin:5px 0 0;line-height:1.38}
+.lp-guide{background:#1b3450}
+.lp-guide p{margin:7px 0;color:#c1d5e9;font-size:11px;line-height:1.35}
+.lp-guide>strong{display:block;color:#9ed5ff;font-size:12px;margin-top:13px}
+.lp-foot{font-size:10px;text-align:center;color:#7e9fbe;padding:10px 0}
+@media(max-width:710px){
+ .lp-days{grid-template-columns:1fr}
+ .lp-day header{padding:12px 14px}
+ .lp-ex{padding:10px 13px}
+ .lp-ex-top strong{font-size:13px}
+ .lp-ex-top span{font-size:10px}
+ .lp-ex-bottom{font-size:11px}
+ .lp-muscle-cols{grid-template-columns:1fr}
+ .lp-muscle-row{padding:11px 13px}
+ .lp-muscle-head strong{font-size:12px}
+ .lp-muscle-row p{font-size:11px}
+}
+@media(max-width:440px){
+ .lp-hero{padding:16px 14px}
+ .lp-hero h1{font-size:24px}
+ .lp-hero .kicker{font-size:9px}
+ .lp-download{width:100%}
+ .lp-profile{gap:6px}
+ .lp-profile-cell{padding:9px 7px}
+ .lp-profile-cell span{font-size:8px}
+ .lp-profile-cell strong{font-size:11px}
+ .lp-rule-grid{grid-template-columns:1fr;gap:12px}
+ .lp-volume-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
