@@ -247,43 +247,119 @@ function machineWeightHistory(exId,equipId){
   const selected=db.equipment.find(eq=>eq.id===equipId&&eq.exerciseId===exId);
   if(!selected)return [];
   const matchingIds=new Set(db.equipment.filter(eq=>sameMachineForExercise(exId,selected,eq)).map(eq=>eq.id));
-  return db.sessions.flatMap(session=>session.logs.filter(log=>log.exId===exId&&matchingIds.has(log.equipId))
+  return db.sessions.flatMap(session=>(session.logs||[]).filter(log=>log.exId===exId&&matchingIds.has(log.equipId))
     .map(log=>{
-      const weights=log.sets.map(set=>set.weightKg).filter(value=>typeof value==='number'&&Number.isFinite(value)&&value>=0);
-      return weights.length?{session,weightKg:Math.max(...weights)}:null;
+      const weights=(log.sets||[]).map(set=>set.weightKg).filter(value=>typeof value==='number'&&Number.isFinite(value)&&value>=0);
+      return weights.length?{session,log,weightKg:Math.max(...weights)}:null;
     }).filter(Boolean)
   ).sort((a,b)=>compareSessions(b.session,a.session));
 }
-function weightBestStatus(weightKg,bestKg){
-  if(bestKg==null||weightKg==null||!Number.isFinite(weightKg))return 'none';
-  if(weightKg>bestKg+0.0001)return 'green';
-  if(weightKg<bestKg-0.0001)return 'red';
-  return 'yellow';
+// Each session is measured against the earlier matching sessions only.
+// A later personal record cannot retrospectively recolor an old workout.
+function weightProgress(weightKg,earlier){
+  if(weightKg==null||!Number.isFinite(weightKg))return {status:'none',kind:'untracked',weightKg,deltaKg:null,streak:0};
+  if(!earlier.length)return {status:'none',kind:'baseline',weightKg,deltaKg:null,streak:1};
+  const priorKg=earlier[0].weightKg;
+  const deltaKg=weightKg-priorKg;
+  const tolerance=0.0001;
+  const priorHigh=Math.max(...earlier.map(item=>item.weightKg));
+  const priorLow=Math.min(...earlier.map(item=>item.weightKg));
+  let streak=1;
+  for(const item of earlier){
+    if(Math.abs(item.weightKg-weightKg)>tolerance)break;
+    streak++;
+  }
+  if(deltaKg>tolerance){
+    return {status:'green',kind:weightKg>priorHigh+tolerance?'new-high':'increase',weightKg,deltaKg,streak:1};
+  }
+  if(deltaKg< -tolerance){
+    return {status:'red',kind:weightKg<priorLow-tolerance?'new-low':'decrease',weightKg,deltaKg,streak:1};
+  }
+  return {status:'yellow',kind:streak>=3?'plateau':'unchanged',weightKg,deltaKg:0,streak};
+}
+function weightProgressText(trend,equipment){
+  if(!trend||trend.kind==='untracked')return 'No comparable weight';
+  if(trend.kind==='baseline')return 'First record';
+  const titles={
+    'new-high':'New high','increase':'Increase',
+    'new-low':'New low','decrease':'Decrease',
+    plateau:'Plateau','unchanged':'Unchanged'
+  };
+  const diff=Math.abs(trend.deltaKg);
+  const delta=diff<0.0001?'':(trend.deltaKg>0?'+':'−')+displayWeight(diff,equipment);
+  return titles[trend.kind]+(delta?' · '+delta+' vs previous':'')+(trend.kind==='plateau'?' · '+trend.streak+' sessions':'');
+}
+function savedLogProgress(session,log){
+  const ex=getEx(log.exId);
+  if(!ex||fixedZeroWeight(ex))return null;
+  const history=machineWeightHistory(log.exId,log.equipId);
+  const index=history.findIndex(item=>item.session.id===session.id&&item.log.equipId===log.equipId);
+  if(index<0)return null;
+  return weightProgress(history[index].weightKg,history.slice(index+1));
+}
+function historyProgressBadge(session,log,equipment){
+  const trend=savedLogProgress(session,log);
+  if(!trend)return '';
+  const weight=displayWeight(trend.weightKg,equipment);
+  return '<span class="weight-trend-badge weight-status-'+trend.status+'">'
+    +esc(weight+' · '+weightProgressText(trend,equipment))+'</span>';
+}
+function historyTrendSummary(session){
+  const counts={green:0,red:0,yellow:0};
+  let highs=0,lows=0,plateaus=0;
+  for(const log of session.logs||[]){
+    const trend=savedLogProgress(session,log);
+    if(!trend)continue;
+    if(counts[trend.status]!==undefined)counts[trend.status]++;
+    if(trend.kind==='new-high')highs++;
+    if(trend.kind==='new-low')lows++;
+    if(trend.kind==='plateau')plateaus++;
+  }
+  if(!counts.green&&!counts.red&&!counts.yellow)return '';
+  return '<span class="history-trend-summary">'
+    +(counts.green?'<span class="weight-status-green">↑ '+counts.green+'</span>':'')
+    +(counts.red?'<span class="weight-status-red">↓ '+counts.red+'</span>':'')
+    +(counts.yellow?'<span class="weight-status-yellow">= '+counts.yellow+'</span>':'')
+    +(highs?'<span class="history-record-count">New highs: '+highs+'</span>':'')
+    +(lows?'<span class="history-record-count">New lows: '+lows+'</span>':'')
+    +(plateaus?'<span class="history-record-count">Plateaus: '+plateaus+'</span>':'')
+    +'</span>';
 }
 function weightBenchmark(ex,entry,equipment){
-  if(fixedZeroWeight(ex))return {status:'none',label:'',history:[],bestKg:null};
+  if(fixedZeroWeight(ex))return {history:[],previousKg:null,previousStatus:'none',previousLabel:'Bodyweight: external load not tracked.',currentStatus:'none',currentLabel:'',status:'none'};
   const history=machineWeightHistory(ex.id,entry.equipId);
-  if(!history.length)return {status:'none',label:'No previous weight record for this exercise and machine.',history,bestKg:null};
-  const bestKg=Math.max(...history.map(item=>item.weightKg));
-  const unit=equipmentUnit(equipment);
-  const typed=entry.sets.map(set=>set.weight===''||set.weight==null?null:toKg(set.weight,unit));
-  const active=typed.filter(value=>value!==null&&Number.isFinite(value));
-  const current=active.length?Math.max(...active):null;
-  const status=weightBestStatus(current,bestKg);
-  const message=status==='green'?'New highest weight':status==='yellow'?'Matched highest weight':status==='red'?'Below highest weight':'No weight entered';
-  const currentText=current==null?'—':displayWeight(current,equipment);
-  let label=`Current ${currentText} · Best ${displayWeight(bestKg,equipment)} · ${message}`;
-  if(history.length>1 && history[0].weightKg<history[1].weightKg-0.0001){
-    label+=` · Last session dropped from ${displayWeight(history[1].weightKg,equipment)} to ${displayWeight(history[0].weightKg,equipment)}`;
-  }else if(history[0].weightKg<bestKg-0.0001){
-    label+=` · Last session was below the record`;
-  }
-  return {status,label,history,bestKg};
+  const previous=history[0];
+  const previousTrend=previous?weightProgress(previous.weightKg,history.slice(1)):null;
+  const previousLabel=previous
+    ?'Previous '+prettyDate(previous.session.date)+' · '+displayWeight(previous.weightKg,equipment)+' · '+weightProgressText(previousTrend,equipment)
+    :'No previous saved session for this exercise and machine.';
+  // Suggested weights are not achievements. Require an edited or confirmed set.
+  const entered=entry.sets.filter(set=>
+    set.changedByUser===true||set.weightEdited===true||set.repsEdited===true
+      ||set.acknowledged===true||set.done===true||isLoggedSet(set)
+  ).map(set=>set.weight===''||set.weight==null?null:toKg(set.weight,equipmentUnit(equipment)))
+    .filter(weight=>weight!=null&&Number.isFinite(weight)&&weight>=0);
+  const currentKg=entered.length?Math.max(...entered):null;
+  const currentTrend=currentKg==null?null:weightProgress(currentKg,history);
+  const currentLabel=currentTrend
+    ?'Current draft '+displayWeight(currentKg,equipment)+' · '+weightProgressText(currentTrend,equipment)+' · Not saved'
+    :'Current: suggested values only. Edit or confirm a set to compare.';
+  return {
+    history,previousKg:previous?.weightKg??null,
+    previousStatus:previousTrend?.status||'none',previousLabel,
+    currentStatus:currentTrend?.status||'none',currentLabel,
+    status:currentTrend?.status||'none'
+  };
+}
+function weightBenchmarkContents(benchmark){
+  return '<div class="weight-trend-row weight-status-'+benchmark.previousStatus+'">'+esc(benchmark.previousLabel)+'</div>'
+    +'<div class="weight-trend-row weight-status-'+benchmark.currentStatus+'">'+esc(benchmark.currentLabel)+'</div>';
 }
 function weightBenchmarkMarkup(ex,entry,equipment){
   if(fixedZeroWeight(ex))return '';
-  const state=weightBenchmark(ex,entry,equipment);
-  return `<div class="weight-benchmark weight-status-${state.status}" data-weight-benchmark="${esc(ex.id)}" aria-live="polite">${esc(state.label)}</div>`;
+  const benchmark=weightBenchmark(ex,entry,equipment);
+  return '<div class="weight-benchmark" data-weight-benchmark="'+esc(ex.id)+'" aria-live="polite">'
+    +weightBenchmarkContents(benchmark)+'</div>';
 }
 function lastMatchingMachineLog(exId,equipId){
   const selected=db.equipment.find(e=>e.id===equipId && e.exerciseId===exId);
@@ -450,7 +526,7 @@ function exerciseHistoryMarkup(exId){
     ${!history.length?'<div class="exercise-history-empty">No saved workouts for this exercise yet.</div>':''}
     ${history.map(({session,log,equipment,branch})=>`<div class="exercise-history-row">
       <strong>${esc(branch?.name||'Unknown gym')} · ${esc(prettyDate(session.date))} · Day ${session.day}</strong>
-      <span class="exercise-history-machine">${esc(equipment?.name||'Equipment')}</span>
+      <span class="exercise-history-machine">${esc(equipment?.name||'Equipment')}</span>${historyProgressBadge(session,log,equipment)}
       <div class="exercise-history-sets">${log.sets.map((set,i)=>`Set ${i+1}: ${esc(displayWeight(set.weightKg,equipment))} × ${set.reps} reps`).join(' · ')}</div>
     </div>`).join('')}
   </details>`;
@@ -481,7 +557,7 @@ function exerciseCard(ex,idx){
     <div class="ex-fields"><div><label for="equipment-${esc(ex.id)}" class="label">${ex.kind==='Machine'||ex.kind==='Cable'?'Machine / station':'Equipment'}</label><select class="equip-select" data-equip="${esc(ex.id)}" id="equipment-${esc(ex.id)}">${options}</select></div><div class="workout-machine-actions"><button type="button" class="btn small" data-action="manageWorkoutMachine" data-exid="${esc(ex.id)}">Edit</button><button type="button" class="btn small" data-action="addMachine" data-exid="${esc(ex.id)}">+ New</button></div></div>
     <div class="machine-caption"><strong>${esc(machineInfo)}</strong></div>${equipment?.notes?`<div class="machine-notes">${esc(equipment.notes)}</div>`:""}${weightBenchmarkMarkup(ex,entry,equipment)}${allHistory}
     <div class="set-table"><div class="set-head"><span>Set</span><span>kg</span><span>Reps</span><span>lb</span></div>
-    ${entry.sets.map((set,i)=>{const benchmark=weightBenchmark(ex,entry,equipment);const kg=set.weight===''||set.weight==null?null:toKg(set.weight,unit);const status=weightBestStatus(kg,benchmark.bestKg);return `<div class="set-line ${isLoggedSet(set)?'complete':''} weight-status-${status}" data-set-row="${i}"><button type="button" class="set-n set-confirm ${isLoggedSet(set)?'confirmed':''}" data-action="confirmSet" data-exid="${esc(ex.id)}" data-i="${i}" aria-pressed="${isLoggedSet(set)}" aria-label="${isLoggedSet(set)?'Unconfirm':'Confirm'} ${esc(ex.name)} set ${i+1}" title="Tap to confirm this set">${i+1}</button>${workoutWeightControl(ex,set,i,unit,'kg')}<div class="reps-stepper"><input type="number" inputmode="numeric" min="0" max="99" step="1" aria-label="${esc(ex.name)} set ${i+1} repetitions" placeholder="${ex.optional?'Reps':ex.max}" data-set-input="reps" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(set.reps)}"><div class="reps-arrows"><button type="button" data-action="stepReps" data-dir="1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Increase repetitions for ${esc(ex.name)} set ${i+1}">▲</button><button type="button" data-action="stepReps" data-dir="-1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Decrease repetitions for ${esc(ex.name)} set ${i+1}">▼</button></div></div>${workoutWeightControl(ex,set,i,unit,'lb')}</div>`;}).join('')}</div>
+    ${entry.sets.map((set,i)=>{const benchmark=weightBenchmark(ex,entry,equipment);const kg=set.weight===''||set.weight==null?null:toKg(set.weight,unit);const status=(set.changedByUser||set.weightEdited||set.repsEdited||set.acknowledged||set.done||isLoggedSet(set))?weightProgress(kg,benchmark.history).status:'none';return `<div class="set-line ${isLoggedSet(set)?'complete':''} weight-status-${status}" data-set-row="${i}"><button type="button" class="set-n set-confirm ${isLoggedSet(set)?'confirmed':''}" data-action="confirmSet" data-exid="${esc(ex.id)}" data-i="${i}" aria-pressed="${isLoggedSet(set)}" aria-label="${isLoggedSet(set)?'Unconfirm':'Confirm'} ${esc(ex.name)} set ${i+1}" title="Tap to confirm this set">${i+1}</button>${workoutWeightControl(ex,set,i,unit,'kg')}<div class="reps-stepper"><input type="number" inputmode="numeric" min="0" max="99" step="1" aria-label="${esc(ex.name)} set ${i+1} repetitions" placeholder="${ex.optional?'Reps':ex.max}" data-set-input="reps" data-exid="${esc(ex.id)}" data-i="${i}" value="${esc(set.reps)}"><div class="reps-arrows"><button type="button" data-action="stepReps" data-dir="1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Increase repetitions for ${esc(ex.name)} set ${i+1}">▲</button><button type="button" data-action="stepReps" data-dir="-1" data-exid="${esc(ex.id)}" data-i="${i}" aria-label="Decrease repetitions for ${esc(ex.name)} set ${i+1}">▼</button></div></div>${workoutWeightControl(ex,set,i,unit,'lb')}</div>`;}).join('')}</div>
     <div class="ex-footer"><span class="prior">${prev?`Last: ${prev.sets.map(s=>s.reps?`${displayWeight(s.weightKg,equipment)} × ${s.reps}`:'').filter(Boolean).join(', ')}`:'New equipment history'}</span>${ready?'<span class="ready">↑ First set reached rep target</span>':''}</div>
   </article>`;
 }
@@ -547,7 +623,7 @@ function viewHistory(){
  return `<div class="hero"><div><span class="kicker">Training history</span><h1>Your progress.</h1><p class="subtitle">Review previous loads across your gym branches.</p></div></div>${gymSwitch()}
  <div class="tile-grid"><div class="tile"><div class="value">${filtered.length}</div><div class="unit">Workouts</div></div><div class="tile"><div class="value">${totalSets}</div><div class="unit">Sets logged</div></div><div class="tile"><div class="value">${new Set(filtered.map(s=>s.date)).size}</div><div class="unit">Training days</div></div></div>
  <div class="section-bar"><h2>Saved workouts</h2></div>
- ${filtered.length?filtered.map(s=>{const expanded=expandedHistorySessions.has(s.id);return `<article class="history-item" data-history-card="${esc(s.id)}"><div class="history-item-header"><div class="history-item-meta"><button type="button" class="history-title-toggle" data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="history-detail-${esc(s.id)}"><strong>${historyBranchSelection===ALL_BRANCHES?esc(db.gyms.find(g=>g.id===s.gymId)?.name||'Unknown branch')+' · ':''}Day ${s.day} · ${prettyDate(s.date)}</strong><span class="muted tiny">${s.logs.length} exercises · ${s.logs.reduce((n,x)=>n+x.sets.length,0)} sets</span></button></div><div class="history-card-actions"><button type="button" class="btn small" data-history-view-button data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="history-detail-${esc(s.id)}">${expanded?'Hide':'View'}</button><button type="button" class="btn small primary" data-action="editSession" data-session="${esc(s.id)}">Edit</button><button type="button" class="btn small danger" data-action="deleteSession" data-session="${esc(s.id)}">Delete</button></div></div><div class="history-detail" id="history-detail-${esc(s.id)}" ${expanded?'':'hidden'}>${orderedSessionLogs(s).map(log=>{const ex=getEx(log.exId);const machine=db.equipment.find(m=>m.id===log.equipId);return `<div class="history-ex"><strong>${esc(ex?.name||log.exId)}</strong><div>${esc(machine?.name||'Equipment')} · ${log.sets.map((set,i)=>`Set ${i+1}: ${displayWeight(set.weightKg,machine)} × ${set.reps}${set.rir!=null && set.rir!==''?` · ${esc(set.rir)} RIR`:''}`).join(' | ')}</div></div>`;}).join('')}</div></article>`;}).join(''):'<div class="empty"><strong>No workouts here yet</strong>Save a workout to start tracking this branch.</div>'}
+ ${filtered.length?filtered.map(s=>{const expanded=expandedHistorySessions.has(s.id);return `<article class="history-item" data-history-card="${esc(s.id)}"><div class="history-item-header"><div class="history-item-meta"><button type="button" class="history-title-toggle" data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="history-detail-${esc(s.id)}"><strong>${historyBranchSelection===ALL_BRANCHES?esc(db.gyms.find(g=>g.id===s.gymId)?.name||'Unknown branch')+' · ':''}Day ${s.day} · ${prettyDate(s.date)}</strong><span class="muted tiny">${s.logs.length} exercises · ${s.logs.reduce((n,x)=>n+x.sets.length,0)} sets</span>${historyTrendSummary(s)}</button></div><div class="history-card-actions"><button type="button" class="btn small" data-history-view-button data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="history-detail-${esc(s.id)}">${expanded?'Hide':'View'}</button><button type="button" class="btn small primary" data-action="editSession" data-session="${esc(s.id)}">Edit</button><button type="button" class="btn small danger" data-action="deleteSession" data-session="${esc(s.id)}">Delete</button></div></div><div class="history-detail" id="history-detail-${esc(s.id)}" ${expanded?'':'hidden'}>${orderedSessionLogs(s).map(log=>{const ex=getEx(log.exId);const machine=db.equipment.find(m=>m.id===log.equipId);return `<div class="history-ex"><strong>${esc(ex?.name||log.exId)}</strong>${historyProgressBadge(s,log,machine)}<div>${esc(machine?.name||'Equipment')} · ${log.sets.map((set,i)=>`Set ${i+1}: ${displayWeight(set.weightKg,machine)} × ${set.reps}${set.rir!=null && set.rir!==''?` · ${esc(set.rir)} RIR`:''}`).join(' | ')}</div></div>`;}).join('')}</div></article>`;}).join(''):'<div class="empty"><strong>No workouts here yet</strong>Save a workout to start tracking this branch.</div>'}
  <p class="note">Choose All branches to see every saved workout together.</p>`;
 }
 
@@ -903,15 +979,16 @@ function refreshSetUI(ex){
   const benchmark=weightBenchmark(ex,entry,equipment);
   const statusNode=card?.querySelector('[data-weight-benchmark]');
   if(statusNode){
-    statusNode.className='weight-benchmark weight-status-'+benchmark.status;
-    statusNode.textContent=benchmark.label;
+    statusNode.className='weight-benchmark';
+    statusNode.innerHTML=weightBenchmarkContents(benchmark);
   }
   entry.sets.forEach((set,i)=>{
     const row=card?.querySelector('[data-set-row="'+i+'"]');
     const completed=isLoggedSet(set);
     const unit=equipmentUnit(equipment);
     const kg=set.weight===''||set.weight==null?null:toKg(set.weight,unit);
-    const weightStatus=weightBestStatus(kg,benchmark.bestKg);
+    const weightStatus=(set.changedByUser||set.weightEdited||set.repsEdited||set.acknowledged||set.done||isLoggedSet(set))
+      ?weightProgress(kg,benchmark.history).status:'none';
     if(row){
       row.classList.toggle('complete',completed);
       for(const color of ['red','yellow','green'])row.classList.toggle('weight-status-'+color,color===weightStatus);
