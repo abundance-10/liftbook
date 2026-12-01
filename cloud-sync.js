@@ -23,6 +23,7 @@
   let resetRequestOpen = false;
   let resetNotice = '';
   let sharedWorkspace=null, sharedRole=null, ownerInviteCode='', accessReady=false;
+  let accountChecking=!!auth;
   const SHARED_SHADOW_PREFIX='liftbook.shared.shadow.v2.';
 
   // Read Supabase's short-lived recovery token, then remove it from the URL.
@@ -294,7 +295,7 @@
     sharedRole=member?.role||null;
     accessReady=false;
     window.liftbookApp.activateAccount(userId,sharedRole==='owner');
-    if(!sharedWorkspace){tab='settings';render();return;}
+    if(!sharedWorkspace){accountChecking=false;tab='settings';render();return;}
     if(sharedRole==='owner'){
       const result=await callApi('/rest/v1/liftbook_shared_workspaces?select=invite_code&id=eq.'
         +encodeURIComponent(sharedWorkspace)+'&limit=1','GET');
@@ -303,6 +304,7 @@
     await syncSharedCatalog();
     if(!auth||auth.user.id!==userId)return;
     accessReady=true;
+    accountChecking=false;
     render();
   }
 
@@ -442,16 +444,33 @@
         +'<p class="note">Signup may require email confirmation. Never share your password.</p>'
         +'<div id="cloudMsg" role="status"></div></section>';
     }
+    if(!accessReady){
+      if(accountChecking)return '<section class="panel sync-panel" id="cloudPanel"><h2>Checking Liftbook account</h2><p>Loading your workspace...</p></section>';
+      return '<section class="panel sync-panel" id="cloudPanel"><h2>Join shared gyms</h2>'
+        +'<p>Signed in as <strong>'+safeText(auth.user.email)+'</strong>.</p>'
+        +'<p>Enter the invitation code from your training partner.</p>'
+        +'<form id="joinSharedGymsForm">'
+        +'<label for="sharedInviteCode">Invitation code</label>'
+        +'<input id="sharedInviteCode" required minlength="32" maxlength="32" autocapitalize="off" autocomplete="off" placeholder="Paste your 32-character code">'
+        +'<div class="card-actions"><button class="btn primary" type="submit">Join shared gyms</button></div></form>'
+        +'<button class="btn" data-cloud="logout">Sign out</button><div id="cloudMsg" role="status"></div></section>';
+    }
     const state=!navigator.onLine?'Offline, saving on device':syncDeferred?'Sync waiting until you finish typing':inFlight?'Syncing':lastError?'Sync problem: '+lastError:lastSuccess?'Synced '+new Date(lastSuccess).toLocaleTimeString():'Ready to sync';
     return '<section class="panel sync-panel" id="cloudPanel"><h2>Cloud Sync</h2>'
       +'<p><strong>'+safeText(auth.user.email)+'</strong></p>'
       +'<div class="sync-state">'+safeText(state)+'</div>'
+      +(sharedRole==='owner'&&ownerInviteCode
+        ?'<div class="shared-invite"><label for="ownerInviteCode">Invitation code for training partner</label>'
+          +'<input id="ownerInviteCode" type="text" readonly value="'+safeText(ownerInviteCode)+'">'
+          +'<button class="btn small" data-cloud="copyInvite">Copy invitation code</button>'
+          +'<p class="note">Share this privately. It grants access to your gym and machine catalog only.</p></div>'
+        :'')
       +'<div class="card-actions"><button class="btn primary" data-cloud="sync">Sync now</button>'
       +'<button class="btn" data-cloud="logout">Sign out</button>'
       +'<button class="btn" data-cloud="forgotPassword">Reset password</button></div>'
       +(resetNotice?'<p class="note">'+safeText(resetNotice)+'</p>':'')
-      +'<p class="note">Workouts, branches, equipment, and draft sets sync automatically. '
-      +'Your workout data stays available offline. Changes saved while offline sync after reconnecting.</p>'
+      +'<p class="note">Gym branches and machines are shared with invited members. '
+      +'Your workouts, draft sets, weights, and history remain private.</p>'
       +'<div id="cloudMsg" role="status"></div></section>';
   }
   function setStatus() {
@@ -492,15 +511,17 @@
       if(mode==='signup') {
         const url='/auth/v1/signup?redirect_to='+encodeURIComponent('https://abundance-10.github.io/liftbook/');
         const result=await callApi(url,'POST',{email,password},false,false);
-        if(result && result.access_token){ acceptAuth(result); await syncNow();render(); }
+        if(result && result.access_token){ acceptAuth(result);accountChecking=true;await setupAccount();if(accessReady)await syncNow();render(); }
         else setMessage('Check your email to confirm the account. Then sign in here.');
       } else {
         const result=await callApi('/auth/v1/token?grant_type=password','POST',{email,password},false,false);
         acceptAuth(result);
-        await syncNow();
+        accountChecking=true;
+        await setupAccount();
+        if(accessReady)await syncNow();
         render();
       }
-    } catch(e) { setMessage(errorString(e)); }
+    } catch(e) { accountChecking=false;setMessage(errorString(e));lastError=errorString(e); }
     finally {const button=document.querySelector('#cloudLoginForm button[type=submit]');if(button)button.disabled=false;if(auth)setStatus();}
   }
   function setMessage(message) {
@@ -549,6 +570,24 @@
     }
   }
   document.addEventListener('submit',event=>{
+    if(event.target.id==='joinSharedGymsForm'){
+      event.preventDefault();
+      if(!auth)return;
+      const code=document.querySelector('#sharedInviteCode')?.value.trim().toLowerCase();
+      const button=event.target.querySelector('button[type="submit"]');
+      if(button)button.disabled=true;
+      (async()=>{
+        try{
+          await callApi('/rest/v1/rpc/liftbook_join_workspace','POST',{p_invite_code:code});
+          accountChecking=true;
+          await setupAccount();
+          if(accessReady)await syncNow();
+          render();
+        }catch(error){accountChecking=false;setMessage(errorString(error));}
+        finally{const current=document.querySelector('#joinSharedGymsForm button[type="submit"]');if(current)current.disabled=false;}
+      })();
+      return;
+    }
     if(event.target.id==='cloudResetRequestForm'){
       event.preventDefault();
       requestPasswordReset(document.querySelector('#cloudResetEmail').value.trim());
@@ -587,12 +626,17 @@
       render();
       return;
     }
+    if(action==='copyInvite'){
+      if(ownerInviteCode&&navigator.clipboard?.writeText)
+        navigator.clipboard.writeText(ownerInviteCode).then(()=>setMessage('Code copied.')).catch(()=>setMessage('Select the code above to copy it.'));
+      return;
+    }
     if(action==='sync'){syncNow();return;}
     if(action==='logout'){
       if(!confirm('Sign out of cloud sync? Local workouts will remain on this device.'))return;
       const token=auth&&auth.access_token;
       // Sign out locally even when offline; do not erase personal records.
-      storeAuth(null);sessionNotice='';sessionEmailHint='';lastError='';lastSuccess='';render();
+      storeAuth(null);sessionNotice='';sessionEmailHint='';lastError='';lastSuccess='';accountChecking=false;tab='settings';render();
       if(token)fetch(API+'/auth/v1/logout',{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+token}}).catch(()=>{});
     }
   });
@@ -609,13 +653,30 @@
   window.addEventListener('offline',setStatus);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow();});
   setInterval(()=>{if(auth&&!recovery&&!resetRequestOpen&&!document.hidden)syncNow();},30000);
-  window.liftbookCloud={renderStatus,syncNow};
+  window.liftbookCloud={
+    renderStatus,syncNow,
+    canAccessPersonal:()=>!!auth&&accessReady,
+    isSharedWorkspace:()=>!!auth&&!!sharedWorkspace,
+    ownerAccess:()=>sharedRole==='owner'
+  };
   if(recovery){
     tab='settings';
     render(true);
     if(recovery.token)validateRecoveryLink();
-  }else{
-    renderStatus();
-    if(auth)syncNow();
-  }
+  }else if(auth){
+    accountChecking=true;
+    (async()=>{
+      try{
+        const user=await callApi('/auth/v1/user','GET');
+        if(!user?.id||user.id!==auth?.user?.id)throw new Error('Session needs renewal. Sign in again.');
+        await setupAccount();
+        if(accessReady)await syncNow();
+      }catch(error){
+        lastError=errorString(error);
+        accountChecking=false;
+        tab='settings';
+        render();
+      }
+    })();
+  }else renderStatus();
 })();
