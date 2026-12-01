@@ -91,7 +91,7 @@ test('Personal cloud replication excludes shared gyms and machines',()=>{
 });
 test('Switching accounts isolates locally stored records',()=>{
  const accountSource=between(app,'function activateAccount(id,isOwner){','let tab=');
- const stored=new Map([['liftbook.local.v1',JSON.stringify({sessions:[{id:'original'}]})]]);
+ const stored=new Map([['liftbook.local.v1',JSON.stringify({sessions:[{id:'original'}],settings:{routine:'original'}})]]);
  const localStorage={
   getItem:key=>stored.get(key)||null,
   setItem:(key,value)=>stored.set(key,value)
