@@ -628,10 +628,12 @@
     if(chip) {
       chip.textContent=!auth?'Cloud sync off':!navigator.onLine?'Offline':syncDeferred?'Sync pending':lastError?'Sync issue':inFlight?'Syncing':'Cloud sync on';
     }
+    // The normal 30-second sync also refreshes changes when More is open.
+    if(typeof tab!=='undefined'&&tab==='settings'&&accessReady
+      &&document.querySelector('#sharedActivityList'))refreshSharedActivityPanel();
   }
   function renderStatus() {
     setStatus();
-    if(typeof tab!=='undefined'&&tab==='settings')refreshSharedActivityPanel();
     if(typeof tab!=='undefined' && tab==='workout') {
       const overview=document.querySelector('.session-overview');
       if(overview && !document.querySelector('#cloudStatusInline')){
