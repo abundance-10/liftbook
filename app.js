@@ -325,12 +325,33 @@ function historyTrendSummary(session){
     +(plateaus?'<span class="history-record-count">Plateaus: '+plateaus+'</span>':'')
     +'</span>';
 }
+function bestWeightBefore(history){
+  if(!history.length)return null;
+  return history.reduce((best,item)=>item.weightKg>best.weightKg?item:best,history[0]);
+}
+function bestWeightTrend(weightKg,reference){
+  if(weightKg==null||!Number.isFinite(weightKg))return {status:'none',kind:'untracked',weightKg,deltaKg:null};
+  if(!reference)return {status:'none',kind:'baseline',weightKg,deltaKg:null};
+  const deltaKg=weightKg-reference.weightKg;
+  if(deltaKg>0.0001)return {status:'green',kind:'new-high',weightKg,deltaKg};
+  if(deltaKg< -0.0001)return {status:'red',kind:'below-best',weightKg,deltaKg};
+  return {status:'yellow',kind:'matched-best',weightKg,deltaKg:0};
+}
+function bestWeightTrendText(trend,equipment){
+  if(!trend||trend.kind==='untracked')return 'Edit or confirm a set to compare';
+  if(trend.kind==='baseline')return 'First recorded weight';
+  if(trend.kind==='matched-best')return 'Matched best';
+  const difference=displayWeight(Math.abs(trend.deltaKg),equipment);
+  return trend.kind==='new-high'?'New high · +'+difference:'Below best · −'+difference;
+}
 function weightBenchmark(ex,entry,equipment){
-  if(fixedZeroWeight(ex))return {history:[],olderKg:null,lastKg:null,currentKg:null,olderDate:'',lastDate:'',lastTrend:null,currentTrend:null,lastStatus:'none',currentStatus:'none'};
+  if(fixedZeroWeight(ex))return {history:[],olderKg:null,lastKg:null,currentKg:null,olderDate:'',lastDate:'',lastTrend:null,currentTrend:null,lastStatus:'none',currentStatus:'none',bestBeforeLast:null,bestBeforeCurrent:null,lastBestTrend:null,currentBestTrend:null};
   const history=machineWeightHistory(ex.id,entry.equipId);
   const last=history[0],older=history[1];
   const lastTrend=last?weightProgress(last.weightKg,history.slice(1)):null;
-  // Suggested weights are not achievements until a set is edited or confirmed.
+  const bestBeforeLast=bestWeightBefore(history.slice(1));
+  const bestBeforeCurrent=bestWeightBefore(history);
+  // Suggestions do not qualify as achievements until edited or confirmed.
   const currentWeights=entry.sets.filter(set=>
     set.changedByUser===true||set.weightEdited===true||set.repsEdited===true
       ||set.acknowledged===true||set.done===true||isLoggedSet(set)
@@ -341,23 +362,27 @@ function weightBenchmark(ex,entry,equipment){
   return {
     history,olderKg:older?.weightKg??null,lastKg:last?.weightKg??null,currentKg,
     olderDate:older?.session.date||'',lastDate:last?.session.date||'',
-    lastTrend,currentTrend,lastStatus:lastTrend?.status||'none',currentStatus:currentTrend?.status||'none'
+    lastTrend,currentTrend,lastStatus:lastTrend?.status||'none',currentStatus:currentTrend?.status||'none',
+    bestBeforeLast,bestBeforeCurrent,
+    lastBestTrend:last?bestWeightTrend(last.weightKg,bestBeforeLast):null,
+    currentBestTrend:currentKg==null?null:bestWeightTrend(currentKg,bestBeforeCurrent)
   };
 }
-function weightComparisonCard(title,weightKg,referenceKg,date,referenceDate,trend,equipment,live){
+function weightComparisonCard(title,weightKg,referenceKg,date,referenceDate,trend,equipment,live,mode='session'){
   const status=trend?.status||'none';
   const value=weightKg==null?'—':displayWeight(weightKg,equipment);
   const previous=referenceKg==null?'No earlier saved weight':displayWeight(referenceKg,equipment);
   const previousDate=referenceDate?prettyDate(referenceDate):'';
   const label=weightKg==null
     ?(live?'Edit or confirm a set to compare':'No saved session yet')
-    :weightProgressText(trend,equipment);
+    :(mode==='best'?bestWeightTrendText(trend,equipment):weightProgressText(trend,equipment));
+  const referenceLabel=mode==='best'?'Previous best':live?'Last workout':'Last-last';
   return '<section class="weight-comparison-card weight-status-'+status+'">'
     +'<div class="weight-comparison-title">'+esc(title)
     +'<span class="'+(live?'weight-live-label':'weight-saved-label')+'">'+(live?'LIVE':'SAVED')+'</span></div>'
     +'<div class="weight-comparison-main"><strong class="weight-comparison-value">'+esc(value)+'</strong>'
     +'<span class="weight-comparison-date">'+esc(date?prettyDate(date):(live?'Unsaved workout':'No date'))+'</span></div>'
-    +'<div class="weight-comparison-reference">'+esc(live?'Last workout':'Last-last')+': <strong>'+esc(previous)+'</strong>'
+    +'<div class="weight-comparison-reference">'+esc(referenceLabel)+': <strong>'+esc(previous)+'</strong>'
     +(previousDate?' · '+esc(previousDate):'')+'</div>'
     +'<div class="weight-comparison-result">'+esc(label)+(live&&weightKg!=null?' · Not saved':'')+'</div>'
     +'</section>';
@@ -366,6 +391,8 @@ function weightBenchmarkContents(benchmark,equipment){
   return '<div class="weight-comparison-grid">'
     +weightComparisonCard('Last vs last-last',benchmark.lastKg,benchmark.olderKg,benchmark.lastDate,benchmark.olderDate,benchmark.lastTrend,equipment,false)
     +weightComparisonCard('Current vs last',benchmark.currentKg,benchmark.lastKg,'',benchmark.lastDate,benchmark.currentTrend,equipment,true)
+    +weightComparisonCard('Last vs best',benchmark.lastKg,benchmark.bestBeforeLast?.weightKg??null,benchmark.lastDate,benchmark.bestBeforeLast?.session.date||'',benchmark.lastBestTrend,equipment,false,'best')
+    +weightComparisonCard('Current vs best',benchmark.currentKg,benchmark.bestBeforeCurrent?.weightKg??null,'',benchmark.bestBeforeCurrent?.session.date||'',benchmark.currentBestTrend,equipment,true,'best')
     +'</div>';
 }
 function weightBenchmarkMarkup(ex,entry,equipment){
@@ -610,10 +637,10 @@ function viewWorkout(){
   const dayExercises=EXERCISES.filter(ex=>ex.day===db.day);
   const total=dayExercises.filter(x=>!x.optional).reduce((sum,x)=>sum+x.sets,0);
   const completed=allBranches?0:completedInDraft();
-  return `<div class="workout-page"><div class="hero"><div><span class="kicker">Workout log</span><h1>Record workout</h1><p class="subtitle">Different branches. Separate machine histories.</p></div></div>
+  return `<div class="workout-page"><div class="hero"><div><span class="kicker">Workout log</span><h1>Record workout</h1><p class="subtitle">Machine history by gym</p></div></div>
   ${gymSwitch()}
   <div class="day-picker">${DAYS.map(d=>{const c=EXERCISES.filter(x=>x.day===d&&!x.optional).reduce((sum,x)=>sum+x.sets,0);return `<button class="day-btn ${db.day===d?'selected':''}" data-action="day" data-day="${d}"><strong>Day ${d}</strong><small>${c} sets</small></button>`;}).join('')}</div>
-  <div class="session-overview"><div><strong>Day ${db.day} · ${allBranches?'All branches':esc(gym().name)}</strong><div class="muted tiny">${prettyDate(workoutDate)} · ${dayExercises.filter(x=>!x.optional).length} exercises</div></div><span class="summary-chip" id="completeChip">${allBranches?'View only':`${completed} / ${total} ready`}</span></div>
+  <div class="session-overview" aria-label="Current session overview"><strong>Day ${db.day}</strong><span class="session-date" title="Workout date">${prettyDate(workoutDate)}</span><span class="session-exercises">${dayExercises.filter(x=>!x.optional).length} exercises</span><span class="summary-chip" id="completeChip">${allBranches?'View only':`${completed} / ${total} ready`}</span><span class="cloud-inline" id="cloudStatusInline">Sync status</span></div>
   <div class="workout-tools">
     ${allBranches?'':`<label class="workout-date-inline" for="workoutDate"><span>Date</span><input id="workoutDate" type="date" max="${today()}" value="${esc(workoutDate)}" aria-label="Workout date"></label>`}
     <input class="text-input" id="workoutSearch" type="search" autocomplete="off" placeholder="Search exercises" aria-label="Search exercises or machines" value="${esc(workoutSearch)}">
@@ -635,7 +662,7 @@ function orderedSessionLogs(session){
 function viewHistory(){
  const filtered=db.sessions.filter(s=>historyBranchSelection===ALL_BRANCHES || s.gymId===historyBranchSelection).slice().sort((a,b)=>compareSessions(b,a));
  const totalSets=filtered.reduce((n,s)=>n+s.logs.reduce((m,l)=>m+l.sets.length,0),0);
- return `<div class="hero"><div><span class="kicker">Training history</span><h1>Your progress.</h1><p class="subtitle">Review previous loads across your gym branches.</p></div></div>${gymSwitch()}
+ return `<div class="hero"><div><span class="kicker">Training history</span><h1>Your progress.</h1><p class="subtitle">Previous loads across gyms</p></div></div>${gymSwitch()}
  <div class="tile-grid"><div class="tile"><div class="value">${filtered.length}</div><div class="unit">Workouts</div></div><div class="tile"><div class="value">${totalSets}</div><div class="unit">Sets logged</div></div><div class="tile"><div class="value">${new Set(filtered.map(s=>s.date)).size}</div><div class="unit">Training days</div></div></div>
  <div class="section-bar"><h2>Saved workouts</h2></div>
  ${filtered.length?filtered.map(s=>{const expanded=expandedHistorySessions.has(s.id);return `<article class="history-item" data-history-card="${esc(s.id)}"><div class="history-item-header"><div class="history-item-meta"><button type="button" class="history-title-toggle" data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="history-detail-${esc(s.id)}"><strong>${historyBranchSelection===ALL_BRANCHES?esc(db.gyms.find(g=>g.id===s.gymId)?.name||'Unknown branch')+' · ':''}Day ${s.day} · ${prettyDate(s.date)}</strong><span class="muted tiny">${s.logs.length} exercises · ${s.logs.reduce((n,x)=>n+x.sets.length,0)} sets</span>${historyTrendSummary(s)}</button></div><div class="history-card-actions"><button type="button" class="btn small" data-history-view-button data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="history-detail-${esc(s.id)}">${expanded?'Hide':'View'}</button><button type="button" class="btn small primary" data-action="editSession" data-session="${esc(s.id)}">Edit</button><button type="button" class="btn small danger" data-action="deleteSession" data-session="${esc(s.id)}">Delete</button></div></div><div class="history-detail" id="history-detail-${esc(s.id)}" ${expanded?'':'hidden'}>${orderedSessionLogs(s).map(log=>{const ex=getEx(log.exId);const machine=db.equipment.find(m=>m.id===log.equipId);return `<div class="history-ex"><strong>${esc(ex?.name||log.exId)}</strong>${historyProgressBadge(s,log,machine)}<div>${esc(machine?.name||'Equipment')} · ${log.sets.map((set,i)=>`Set ${i+1}: ${displayWeight(set.weightKg,machine)} × ${set.reps}${set.rir!=null && set.rir!==''?` · ${esc(set.rir)} RIR`:''}`).join(' | ')}</div></div>`;}).join('')}</div></article>`;}).join(''):'<div class="empty"><strong>No workouts here yet</strong>Save a workout to start tracking this branch.</div>'}
@@ -663,7 +690,7 @@ function renderEquipmentResults() {
   }).join('');
 }
 function viewEquipment(){
-  return `<div class="hero"><div><span class="kicker">Equipment profiles</span><h1>Every machine counts.</h1><p class="subtitle">Keep different resistance systems separate.</p></div></div>${gymSwitch()}
+  return `<div class="hero"><div><span class="kicker">Equipment profiles</span><h1>Branches & machines</h1><p class="subtitle">Equipment by gym</p></div></div>${gymSwitch()}
    <div class="panel"><h2>Gym branches</h2>${db.gyms.map(g=>`<div class="settings-row"><div><strong>${esc(g.name)}</strong><small>${db.sessions.filter(s=>s.gymId===g.id).length} saved workouts</small></div><button class="btn small" data-action="renameGym" data-gymid="${esc(g.id)}">Rename</button></div>`).join('')}<div class="card-actions"><button class="btn" data-action="addGym">+ Add branch</button></div></div>
    <div class="section-bar"><h2>${allBranches?'Machines across all branches':'Machines at '+esc(gym().name)}</h2>${allBranches?'':`<button class="btn small primary" data-action="addMachine">+ Add equipment</button>`}</div>
    <input class="text-input" id="machineSearch" type="search" autocomplete="off" aria-label="Search exercises or machines" placeholder="Search exercise or machine" value="${esc(machineSearch)}">
@@ -672,7 +699,7 @@ function viewEquipment(){
    <p class="note">Named machines are shared across branches. Archived profiles remain listed here but are hidden from workout selections. Only unused profiles can be deleted.</p>`;
 }
 function viewSettings(){
-  return `<div class="hero"><div><span class="kicker">Preferences & backup</span><h1>Keep control.</h1><p class="subtitle">Workout records remain locally available with optional cloud sync.</p></div></div>
+  return `<div class="hero"><div><span class="kicker">Preferences & backup</span><h1>Keep control.</h1><p class="subtitle">Sync and local backups</p></div></div>
     <section class="panel sync-panel" id="cloudPanel"><h2>Cloud Sync</h2><p>Loading account controls...</p></section>
     <div class="panel"><h2>Units</h2><div class="settings-row"><div><strong>Default unit for new equipment</strong><small>Each machine has its own kg/lb unit.</small></div><select id="unitSelect" class="inline-select"><option value="kg" ${db.settings.unit==='kg'?'selected':''}>kg</option><option value="lb" ${db.settings.unit==='lb'?'selected':''}>lb</option></select></div><p>Set the weight unit for each machine. Barbell weights may vary by gym.</p></div>
     <div class="panel"><h2>Backup & restore</h2><p>Save your records outside Safari. Restore them anytime.</p><div class="card-actions"><button class="btn primary" data-action="export">Export backup</button><button class="btn" data-action="import">Import backup</button></div><div class="warning">iPhone browser storage can be cleared. Export backups regularly. Sign in under Cloud Sync to synchronize devices.</div></div>
