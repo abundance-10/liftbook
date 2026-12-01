@@ -164,9 +164,11 @@ function branchesUsingNamedMachine(exId,name){
   return db.gyms.filter(gym=>ids.has(gym.id))
     .map(gym=>gym.name).sort((a,b)=>a.localeCompare(b));
 }
-function machineDropdownLabel(equipment,shared=false){
+function machineDropdownLabel(equipment){
   const branches=branchesUsingNamedMachine(equipment.exerciseId,equipment.name);
-  return equipment.name+(branches.length>(shared?0:1)?' · '+branches.join(', '):'');
+  // List all saved matching branches, even when only one exists.
+  // Flat dropdowns deduplicate local/shared profiles by machine name.
+  return equipment.name+(branches.length?' · '+branches.join(', '):'');
 }
 const MACHINE_SUGGESTIONS={
   'leg-curl':['Matrix Leg Curl Machine','Matrix Seated Leg Curl Machine','Matrix Prone Leg Curl Machine','Matrix Versa Seated Leg Curl','Technogym Seated Leg Curl Machine','Technogym Prone Leg Curl Machine','Life Fitness Seated Leg Curl Machine','Hammer Strength Leg Curl Machine'],
@@ -603,7 +605,7 @@ function exerciseCard(ex,idx){
     })
     .sort((a,b)=>a.eq.name.localeCompare(b.eq.name))
     .map(({eq,prefix})=>
-      `<option value="${prefix+esc(eq.id)}">${esc(prefix==='shared:'?machineDropdownLabel(eq,true):eq.name)}</option>`
+      `<option value="${prefix+esc(eq.id)}">${esc(prefix==='shared:'?machineDropdownLabel(eq):eq.name)}</option>`
     );
   const options=ownOptions.concat(extraOptions).join('');
   return `<article class="exercise-card" data-ex-card="${esc(ex.id)}">
@@ -846,7 +848,7 @@ function renderSessionEditor(){
       });
       return `<section class="history-edit-log" data-edit-log="${index}">
         <div class="history-edit-log-title"><h3>${esc(ex?.name||log.exId)}</h3><button type="button" class="btn small danger" data-action="removeHistoryExercise" data-log="${index}">Remove exercise</button></div>
-        <label>Equipment used</label><select data-edit-equipment="${index}"><optgroup label="This branch">${matches.map(eq=>`<option value="${esc(eq.id)}" ${eq.id===log.equipId?'selected':''}>${esc(eq.name)}${eq.archived?' · Archived':''}</option>`).join('')}</optgroup>${related.length?`<optgroup label="Same machine used for another exercise">${related.map(eq=>`<option value="related:${esc(eq.id)}">${esc(eq.name)} · ${esc(getEx(eq.exerciseId)?.name||'Other exercise')}</option>`).join('')}</optgroup>`:''}${shared.length?`<optgroup label="Shared from other branches">${shared.map(eq=>`<option value="shared:${esc(eq.id)}">${esc(machineDropdownLabel(eq,true))}</option>`).join('')}</optgroup>`:''}</select>
+        <label>Equipment used</label><select data-edit-equipment="${index}"><optgroup label="This branch">${matches.map(eq=>`<option value="${esc(eq.id)}" ${eq.id===log.equipId?'selected':''}>${esc(eq.name)}${eq.archived?' · Archived':''}</option>`).join('')}</optgroup>${related.length?`<optgroup label="Same machine used for another exercise">${related.map(eq=>`<option value="related:${esc(eq.id)}">${esc(eq.name)} · ${esc(getEx(eq.exerciseId)?.name||'Other exercise')}</option>`).join('')}</optgroup>`:''}${shared.length?`<optgroup label="Shared from other branches">${shared.map(eq=>`<option value="shared:${esc(eq.id)}">${esc(machineDropdownLabel(eq))}</option>`).join('')}</optgroup>`:''}</select>
         ${equipment && db.equipment.some(eq=>eq.id===equipment.id)?`<div class="history-machine-actions"><button type="button" class="btn small" data-action="editHistoryMachine" data-log="${index}">Edit name</button><button type="button" class="btn small" data-action="archiveHistoryMachine" data-log="${index}">${equipment.archived?'Restore machine':'Archive machine'}</button><button type="button" class="btn small danger" data-action="deleteHistoryMachine" data-log="${index}">Delete machine</button></div>`:''}
         ${equipment?`<label>Suggested machine names</label><select data-edit-name-suggestion="${index}" aria-label="Suggested names for ${esc(ex?.name||log.exId)}"><option value="">Choose a machine or type your own</option>${machineSuggestionOptions(log.exId,session.gymId)}</select><label>Machine / equipment name</label><input type="text" list="historyMachineSuggestions-${index}" maxlength="100" data-edit-name="${index}" value="${esc(editingMachineNames[equipment.id]??equipment.name)}"><datalist id="historyMachineSuggestions-${index}">${machineNameSuggestions(log.exId,session.gymId).map(name=>`<option value="${esc(name)}"></option>`).join('')}</datalist>`:''}
         <div class="history-edit-set-head"><span>Set</span><span>Weight (${unit})</span><span>Reps</span><span></span></div>
