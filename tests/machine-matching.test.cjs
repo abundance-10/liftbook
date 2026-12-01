@@ -94,7 +94,8 @@ test('saved branches appear beside a deduplicated local machine',()=>{
  const shared=engine.sharedMachineOptions('leg-press','courtyard');
  assert.equal(shared.length,0,'Local duplicate is used for the single dropdown option');
  const start=app.indexOf('  const shared=sharedMachineOptions(ex.id);',app.indexOf('function exerciseCard('));
- const end=app.indexOf('  return ',start);
+ const end=app.indexOf('  return '+String.fromCharCode(96)+'<article class="exercise-card"',start);
+ assert.ok(end>start,'Cannot isolate Workout machine options');
  const options=app.slice(start,end);
  assert.match(options,/usedNames\.has\(normalized\)/);
  assert.match(options,/machineDropdownLabel\(m\)/);
