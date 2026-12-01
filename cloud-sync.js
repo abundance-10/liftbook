@@ -26,6 +26,10 @@
   let accountChecking=!!auth;
   const SHARED_SHADOW_PREFIX='liftbook.shared.shadow.v2.';
   const MEMBERSHIP_CACHE_PREFIX='liftbook.workspace.member.v1.';
+  const ACTIVITY_PAGE_SIZE=25;
+  let activityRows=[],activityHasMore=false,activityLoading=false;
+  let activityFetchedAt=0,activityError='',activityNode=null;
+  let activityWorkspace=null,activityUser=null,activityRequest=0;
 
   // Read Supabase's short-lived recovery token, then remove it from the URL.
   // Keep recovery tokens in memory, never in local storage or workout backups.
@@ -55,6 +59,9 @@
     else{
       localStorage.removeItem(AUTH_STORE);
       accessReady=false;sharedWorkspace=null;sharedRole=null;ownerInviteCode='';
+      activityRows=[];activityHasMore=false;activityLoading=false;
+      activityFetchedAt=0;activityError='';activityNode=null;
+      activityWorkspace=null;activityUser=null;activityRequest++;
       window.liftbookApp?.lockPersonalRecords?.();
     }
   }
@@ -332,6 +339,109 @@
       return true;
     }catch(error){return false;}
   }
+
+  function sharedActivityDescription(event){
+    const before=event.before_values||{},after=event.after_values||{};
+    const current=event.action==='removed'?before:after;
+    const label=current.name||before.name||after.name||(event.record_type==='gym'?'Branch':'Machine');
+    const actor=!event.actor_id?'System':event.actor_id===auth?.user?.id?'You':'Other member';
+    const kind=event.record_type==='gym'?'branch':'machine';
+    const verbs={added:'added',edited:'edited',renamed:'renamed',
+      archived:'archived',restored:'restored',removed:'removed'};
+    const summary=actor+' '+(verbs[event.action]||'changed')+' '+kind;
+    const details=[];
+    const branch=id=>db.gyms.find(g=>g.id===id)?.name||'Unknown branch';
+    if(before.name&&after.name&&before.name!==after.name)
+      details.push('Name: '+before.name+' → '+after.name);
+    if(before.unit!=null&&after.unit!=null&&before.unit!==after.unit)
+      details.push('Unit: '+before.unit+' → '+after.unit);
+    if(before.gymId&&after.gymId&&before.gymId!==after.gymId)
+      details.push('Moved: '+branch(before.gymId)+' → '+branch(after.gymId));
+    else if(current.gymId)details.push('Branch: '+branch(current.gymId));
+    if(event.action!=='added'&&event.action!=='removed'&&before.notes!==after.notes)
+      details.push('Machine notes updated');
+    if(before.hidden!==after.hidden&&event.action!=='added')
+      details.push(after.hidden===true?'Branch hidden':'Branch shown');
+    if(before.exerciseId&&after.exerciseId&&before.exerciseId!==after.exerciseId)
+      details.push('Exercise assignment changed');
+    return {summary,label,details};
+  }
+  function sharedActivityEntry(event){
+    const info=sharedActivityDescription(event);
+    const changed=new Date(event.changed_at);
+    const timestamp=Number.isNaN(changed.getTime())?'Date unavailable':
+      changed.toLocaleString(undefined,{year:'numeric',month:'short',
+        day:'numeric',hour:'numeric',minute:'2-digit'});
+    return '<article class="shared-activity-item">'
+      +'<div class="shared-activity-main"><strong>'+safeText(info.summary)+'</strong>'
+      +'<time datetime="'+safeText(event.changed_at)+'">'+safeText(timestamp)+'</time></div>'
+      +'<div class="shared-activity-name">'+safeText(info.label)+'</div>'
+      +(info.details.length?'<div class="shared-activity-detail">'+safeText(info.details.join(' · '))+'</div>':'')
+      +'</article>';
+  }
+  function showSharedActivityList(){
+    const list=document.querySelector('#sharedActivityList');
+    if(!list)return;
+    const more=document.querySelector('#sharedActivityOlder');
+    if(more){
+      more.hidden=!activityHasMore||activityLoading;
+      more.disabled=activityLoading;
+    }
+    if(activityRows.length)list.innerHTML=activityRows.map(sharedActivityEntry).join('')
+      +(activityLoading?'<p class="muted tiny">Loading changes...</p>':'')
+      +(activityError?'<p class="warning">'+safeText(activityError)+'</p>':'');
+    else if(activityLoading)list.innerHTML='<p class="muted tiny">Loading shared changes...</p>';
+    else if(activityError)list.innerHTML='<p class="warning">'+safeText(activityError)+'</p>';
+    else list.innerHTML='<p class="muted tiny">No shared changes recorded yet.</p>';
+  }
+  async function fetchSharedActivity(reset=true){
+    if(!auth||!accessReady||!sharedWorkspace||activityLoading)return;
+    if(!navigator.onLine){
+      activityError='Offline. Connect to refresh shared changes.';
+      showSharedActivityList();
+      return;
+    }
+    const userId=auth.user.id,workspace=sharedWorkspace,request=++activityRequest;
+    const offset=reset?0:activityRows.length;
+    activityLoading=true;
+    activityError='';
+    showSharedActivityList();
+    try{
+      const items=await callApi('/rest/v1/liftbook_shared_activity?select=id,actor_id,record_type,record_id,action,before_values,after_values,changed_at'
+        +'&workspace_id=eq.'+encodeURIComponent(workspace)
+        +'&order=changed_at.desc,id.desc&limit='+(ACTIVITY_PAGE_SIZE+1)
+        +'&offset='+offset,'GET');
+      if(!Array.isArray(items))throw new Error('Shared changes are unavailable.');
+      if(!auth||auth.user.id!==userId||sharedWorkspace!==workspace||activityRequest!==request)return;
+      const page=items.slice(0,ACTIVITY_PAGE_SIZE);
+      activityRows=reset?page:activityRows.concat(page.filter(row=>!activityRows.some(existing=>existing.id===row.id)));
+      activityHasMore=items.length>ACTIVITY_PAGE_SIZE;
+      activityFetchedAt=Date.now();
+    }catch(error){
+      if(activityRequest===request)activityError=errorString(error);
+      activityFetchedAt=Date.now();
+    }finally{
+      if(activityRequest===request){
+        activityLoading=false;
+        showSharedActivityList();
+      }
+    }
+  }
+  function refreshSharedActivityPanel(){
+    const node=document.querySelector('#sharedActivityList');
+    if(!node||!auth||!accessReady||!sharedWorkspace)return;
+    if(activityWorkspace!==sharedWorkspace||activityUser!==auth.user.id){
+      activityWorkspace=sharedWorkspace;activityUser=auth.user.id;
+      activityRows=[];activityHasMore=false;activityFetchedAt=0;
+      activityNode=null;activityRequest++;
+    }
+    if(node!==activityNode){
+      activityNode=node;
+      showSharedActivityList();
+      fetchSharedActivity(true);
+    }else if(!activityLoading&&Date.now()-activityFetchedAt>30000)
+      fetchSharedActivity(true);
+  }
   function hasFocusedEditor() {
     const element=document.activeElement;
     return !!(element?.isConnected && element.matches?.('input, textarea, select, [contenteditable="true"]'));
@@ -521,6 +631,7 @@
   }
   function renderStatus() {
     setStatus();
+    if(typeof tab!=='undefined'&&tab==='settings')refreshSharedActivityPanel();
     if(typeof tab!=='undefined' && tab==='workout') {
       const overview=document.querySelector('.session-overview');
       if(overview && !document.querySelector('#cloudStatusInline')){
@@ -651,6 +762,8 @@
       render();
       return;
     }
+    if(action==='refreshActivity'){fetchSharedActivity(true);return;}
+    if(action==='olderActivity'){fetchSharedActivity(false);return;}
     if(action==='copyInvite'){
       if(ownerInviteCode&&navigator.clipboard?.writeText)
         navigator.clipboard.writeText(ownerInviteCode).then(()=>setMessage('Code copied.')).catch(()=>setMessage('Select the code above to copy it.'));
