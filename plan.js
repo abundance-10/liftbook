@@ -111,7 +111,7 @@
   function render() {
     const d=days(),total=d.reduce(function(n,x){return n+x.sets;},0);
     return '<div class="lp-page">'
-      +'<div class="lp-actions"><a class="btn primary lp-download" href="./workout-plan.pdf?v=28aligned2" download="Liftbook_Training_Program_v28.pdf">Download PDF</a></div>'
+      +'<div class="lp-actions"><button type="button" class="btn primary lp-download" data-action="downloadPlanPdf">Download PDF</button></div>'
       +'<section class="lp-sheet lp-sheet-first" aria-label="Workout Plan, page 1 of 2">'
       +pageHeader(PAGE_ONE_TITLE,'')
       +'<div class="lp-sheet-content">'
