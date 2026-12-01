@@ -84,7 +84,7 @@ test('All branches Machines groups alphabetically in shared plan order',()=>{
    source+'return renderEquipmentResults;');
  const markup=render(db,'',true,id=>EXERCISES.find(ex=>ex.id===id),
    String,id=>db.sessions.some(s=>s.logs.some(log=>log.equipId===id)),
-   value=>String(value).toLowerCase(),()=>null,v=>v+' kg',EXERCISES);
+   value=>String(value).toLowerCase(),()=>null,v=>v+' kg',EXERCISES)();
  const pos=str=>markup.indexOf(str);
  assert.ok(pos('<h2>Alam Impian</h2>')<pos('<h2>Courtyard SS15</h2>'));
  assert.ok(pos('<h2>Courtyard SS15</h2>')<pos('<h2>YOLO</h2>'));
