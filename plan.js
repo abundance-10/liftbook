@@ -70,8 +70,8 @@
   function days() {
     return DAYS.map(function(day) {return {
       day:day,
-      exercises:EXERCISES.filter(function(ex){return ex.day===day;}),
-      sets:EXERCISES.filter(function(ex){return ex.day===day&&!ex.optional;}).reduce(function(n,ex){return n+ex.sets;},0)
+      exercises:ORIGINAL_EXERCISES.filter(function(ex){return ex.day===day;}),
+      sets:ORIGINAL_EXERCISES.filter(function(ex){return ex.day===day&&!ex.optional;}).reduce(function(n,ex){return n+ex.sets;},0)
     };});
   }
   function exerciseName(ex){
