@@ -135,8 +135,45 @@ const compareSessions=(a,b)=>String(a.date||'').localeCompare(String(b.date||'')
 const newerLog=(a,b)=>a.sessionDate===b.sessionDate?a.sessionCreatedAt>b.sessionCreatedAt:a.sessionDate>b.sessionDate;
 function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(db));window.dispatchEvent(new Event('liftbook:data-saved'));return true;}catch(err){console.error(err);toast('Storage unavailable. Export a backup.');return false;}}
 function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.classList.remove('show'),3000);}
-function gym(){return db.gyms.find(g=>g.id===db.currentGymId)||db.gyms[0];}
-function gymSwitch(){const selection=tab==='history'?historyBranchSelection:allBranches?ALL_BRANCHES:db.currentGymId;return `<div class="branch-switch"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 9h1m6 0h1"/></svg><select id="gymSelect" aria-label="Current gym branch"><option value="${ALL_BRANCHES}" ${selection===ALL_BRANCHES?'selected':''}>All branches</option>${db.gyms.map(g=>`<option value="${esc(g.id)}" ${selection===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select><button class="btn small add" data-action="addGym" aria-label="Add gym branch">+ Branch</button></div>`;}
+// Hide auto-created placeholder branches without deleting their drafts.
+// The hidden branch can be restored through More > Preserved branches.
+function visibleGyms(){return db.gyms.filter(g=>!g.hidden);}
+function editedSetsForGym(gymId){
+  return Object.entries(db.drafts).filter(([key])=>key.startsWith(gymId+'|'))
+    .reduce((count,[,draft])=>count+Object.values(draft.entries||{}).reduce((sub,entry)=>
+      sub+(entry.sets||[]).filter(set=>
+        set.changedByUser===true||set.acknowledged===true||set.weightEdited===true
+        ||set.repsEdited===true||set.done===true
+      ).length,0),0);
+}
+function unusedPlaceholderGym(gym){
+  return gym.name.trim().toLowerCase()==='my gym'
+    && !gym.keepVisible
+    && db.gyms.some(other=>other.id!==gym.id&&!other.hidden)
+    && !db.sessions.some(session=>session.gymId===gym.id)
+    && db.equipment.filter(eq=>eq.gymId===gym.id).every(eq=>
+      !eq.notes && !eq.archived && genericMachines.has(normalizeMachine(eq.name))
+    );
+}
+function hideUnusedPlaceholderGyms(){
+  let changed=false;
+  for(const branch of db.gyms){
+    if(!branch.hidden&&unusedPlaceholderGym(branch)){
+      branch.hidden=true;
+      changed=true;
+    }
+  }
+  if(db.gyms.find(g=>g.id===db.currentGymId)?.hidden){
+    const available=visibleGyms()[0];
+    if(available){db.currentGymId=available.id;changed=true;}
+  }
+  if(db.gyms.find(g=>g.id===historyBranchSelection)?.hidden){
+    historyBranchSelection=ALL_BRANCHES;
+  }
+  return changed;
+}
+function gym(){return db.gyms.find(g=>g.id===db.currentGymId&&!g.hidden)||visibleGyms()[0]||db.gyms[0];}
+function gymSwitch(){const selection=tab==='history'?historyBranchSelection:allBranches?ALL_BRANCHES:db.currentGymId;return `<div class="branch-switch"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 9h1m6 0h1"/></svg><select id="gymSelect" aria-label="Current gym branch"><option value="${ALL_BRANCHES}" ${selection===ALL_BRANCHES?'selected':''}>All branches</option>${visibleGyms().map(g=>`<option value="${esc(g.id)}" ${selection===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select><button class="btn small add" data-action="addGym" aria-label="Add gym branch">+ Branch</button></div>`;}
 function getEquipList(exId,gymId=db.currentGymId){return db.equipment.filter(x=>x.exerciseId===exId && x.gymId===gymId && !x.archived);}
 function ensureEquip(ex){let items=getEquipList(ex.id);if(!items.length){const x={id:uid(),gymId:db.currentGymId,exerciseId:ex.id,name:ex.kind==='Bodyweight'?'Bodyweight':standardNameForExercise(ex.id)||'Default machine',unit:db.settings.unit,notes:'',archived:false};db.equipment.push(x);saveDB();items=[x];}return items;}
 function lastLog(exId,equipId){let winner=null,winnerSession=null;for(const s of db.sessions){const log=s.logs.find(x=>x.exId===exId && x.equipId===equipId);if(log&&(!winnerSession||compareSessions(s,winnerSession)>0)){winner={...log,sessionDate:s.date,sessionDay:s.day,sessionCreatedAt:s.createdAt};winnerSession=s;}}return winner;}
@@ -628,7 +665,7 @@ function workoutMatches(ex,query) {
   );
 }
 function allBranchesExerciseCard(ex,idx) {
-  const equipment=db.equipment.filter(eq=>eq.exerciseId===ex.id&&!eq.archived);
+  const equipment=db.equipment.filter(eq=>eq.exerciseId===ex.id&&!eq.archived&&!db.gyms.find(g=>g.id===eq.gymId)?.hidden);
   const rows=equipment.map(eq=>{
     const branch=db.gyms.find(g=>g.id===eq.gymId)?.name||'Unknown branch';
     const last=lastLog(ex.id,eq.id);
@@ -691,6 +728,7 @@ function renderEquipmentResults() {
   const visibleStandardNames=new Set(['default machine','default equipment','bodyweight','bar','dumbbell','bar / rack','dumbbell rack','bar / dumbbell']);
   const filtered=db.equipment.filter(eq=>
     (allBranches || eq.gymId===db.currentGymId)
+    && !db.gyms.find(g=>g.id===eq.gymId)?.hidden
     && (visibleStandardNames.has(normalizeMachine(eq.name))||equipmentHasSavedWorkouts(eq.id))
     && (`${getEx(eq.exerciseId)?.name||''} ${eq.name} ${eq.notes||''} ${db.gyms.find(g=>g.id===eq.gymId)?.name||''} ${eq.archived?'archived':''}`).toLowerCase().includes(term)
   );
@@ -710,7 +748,7 @@ function renderEquipmentResults() {
 }
 function viewEquipment(){
   return `${gymSwitch()}
-   <div class="panel"><h2>Gym branches</h2>${db.gyms.map(g=>`<div class="settings-row"><div><strong>${esc(g.name)}</strong><small>${db.sessions.filter(s=>s.gymId===g.id).length} saved workouts</small></div><button class="btn small" data-action="renameGym" data-gymid="${esc(g.id)}">Rename</button></div>`).join('')}<div class="card-actions"><button class="btn" data-action="addGym">+ Add branch</button></div></div>
+   <div class="panel"><h2>Gym branches</h2>${visibleGyms().map(g=>`<div class="settings-row"><div><strong>${esc(g.name)}</strong><small>${db.sessions.filter(s=>s.gymId===g.id).length} saved workouts</small></div><button class="btn small" data-action="renameGym" data-gymid="${esc(g.id)}">Rename</button></div>`).join('')}<div class="card-actions"><button class="btn" data-action="addGym">+ Add branch</button></div></div>
    <div class="section-bar"><h2>${allBranches?'Machines across all branches':'Machines at '+esc(gym().name)}</h2>${allBranches?'':`<button class="btn small primary" data-action="addMachine">+ Add equipment</button>`}</div>
    <input class="text-input" id="machineSearch" type="search" autocomplete="off" aria-label="Search exercises or machines" placeholder="Search exercise or machine" value="${esc(machineSearch)}">
    ${allBranches?'<p class="all-branch-notice">Select a specific branch to add equipment.</p>':''}
@@ -718,8 +756,18 @@ function viewEquipment(){
    <p class="note">Named machines appear here after their first saved workout. Standard equipment stays visible. Unsaved machine names remain selectable in Record Workout.</p>`;
 }
 function viewSettings(){
+  const hiddenBranches=db.gyms.filter(g=>g.hidden);
+  const preserved=hiddenBranches.length
+    ?'<div class="panel"><h2>Preserved branches</h2>'
+      +'<p>Unused placeholder branches are hidden, not deleted. Their draft weights remain available.</p>'
+      +hiddenBranches.map(g=>'<div class="settings-row"><div><strong>'+esc(g.name)+'</strong>'
+        +'<small>'+editedSetsForGym(g.id)+' edited draft sets preserved · '
+        +db.sessions.filter(s=>s.gymId===g.id).length+' saved workouts</small></div>'
+        +'<button class="btn small" data-action="restoreHiddenGym" data-gymid="'+esc(g.id)+'">Restore</button></div>').join('')
+      +'</div>' : '';
   return `
     <section class="panel sync-panel" id="cloudPanel"><h2>Cloud Sync</h2><p>Loading account controls...</p></section>
+    ${preserved}
     <div class="panel"><h2>Units</h2><div class="settings-row"><div><strong>Default unit for new equipment</strong><small>Each machine has its own kg/lb unit.</small></div><select id="unitSelect" class="inline-select"><option value="kg" ${db.settings.unit==='kg'?'selected':''}>kg</option><option value="lb" ${db.settings.unit==='lb'?'selected':''}>lb</option></select></div><p>Set the weight unit for each machine. Barbell weights may vary by gym.</p></div>
     <div class="panel"><h2>Backup & restore</h2><p>Save your records outside Safari. Restore them anytime.</p><div class="card-actions"><button class="btn primary" data-action="export">Export backup</button><button class="btn" data-action="import">Import backup</button></div><div class="warning">iPhone browser storage can be cleared. Export backups regularly. Sign in under Cloud Sync to synchronize devices.</div></div>
     <div class="panel"><h2>About your plan</h2><div class="stat-row"><span>Working sets per week</span><span class="value">${getSetCount()} + 1 optional</span></div><div class="stat-row"><span>Workout days</span><span class="value">3</span></div><div class="stat-row"><span>Routine source</span><span class="value">Your v28 PDF</span></div><p>Your plan includes rep ranges, RIR targets, and rest times. These defaults don't change when you log a session.</p><button class="btn small" data-action="help">Install on iPhone</button></div>
@@ -727,7 +775,10 @@ function viewSettings(){
 }
 
 function render(resetScroll=false){
-  if(normalizeStandardEquipmentNames())saveDB();
+  // Never discard placeholder data. Hiding must persist across Cloud Sync.
+  const hidden=hideUnusedPlaceholderGyms();
+  const normalized=normalizeStandardEquipmentNames();
+  if(hidden||normalized)saveDB();
   const view=$('#view');
   view.innerHTML=tab==='workout'?viewWorkout():tab==='history'?viewHistory():tab==='equipment'?viewEquipment():tab==='plan'?(window.LiftbookPlan?window.LiftbookPlan.render():'<div class="panel">Workout Plan loading...</div>'):viewSettings();
   document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false');});
@@ -1189,6 +1240,15 @@ function handleClick(event){
   if(a==='day'){db.day=Number(button.dataset.day);saveDB();render(true);}
   else if(a==='addGym')addGymModal();
   else if(a==='renameGym')addGymModal(button.dataset.gymid);
+  else if(a==='restoreHiddenGym'){
+    const branch=db.gyms.find(g=>g.id===button.dataset.gymid&&g.hidden);
+    if(!branch)return;
+    branch.hidden=false;
+    branch.keepVisible=true;
+    saveDB();
+    render();
+    toast('Branch restored. Drafts are unchanged.');
+  }
   else if(a==='addMachine'){if(allBranches){toast('Select a branch to add equipment.');return;}machineModal(button.dataset.exid);}
   else if(a==='editMachine')machineModal(null,button.dataset.eqid);
   else if(a==='manageWorkoutMachine'){
