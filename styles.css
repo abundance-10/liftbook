@@ -1030,3 +1030,6 @@ main{padding-top:12px}
 .lp-page .lp-doc-header .lp-doc-kicker{font-size:8px;letter-spacing:.25px;align-self:center}
 .lp-page .lp-doc-header h1{font-size:18px;line-height:1.15;margin:0}
 .lp-page .lp-doc-header p{font-size:10px;margin:0}
+.lp-page .lp-doc-header{flex-flow:row nowrap;overflow:hidden}
+.lp-page .lp-doc-header h1{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:550px){.lp-page .lp-doc-header .lp-doc-kicker{display:none}}
