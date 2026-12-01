@@ -326,40 +326,51 @@ function historyTrendSummary(session){
     +'</span>';
 }
 function weightBenchmark(ex,entry,equipment){
-  if(fixedZeroWeight(ex))return {history:[],previousKg:null,previousStatus:'none',previousLabel:'Bodyweight: external load not tracked.',currentStatus:'none',currentLabel:'',status:'none'};
+  if(fixedZeroWeight(ex))return {history:[],olderKg:null,lastKg:null,currentKg:null,olderDate:'',lastDate:'',lastTrend:null,currentTrend:null,lastStatus:'none',currentStatus:'none'};
   const history=machineWeightHistory(ex.id,entry.equipId);
-  const previous=history[0];
-  const previousTrend=previous?weightProgress(previous.weightKg,history.slice(1)):null;
-  const previousLabel=previous
-    ?'Previous '+prettyDate(previous.session.date)+' · '+displayWeight(previous.weightKg,equipment)+' · '+weightProgressText(previousTrend,equipment)
-    :'No previous saved session for this exercise and machine.';
-  // Suggested weights are not achievements. Require an edited or confirmed set.
-  const entered=entry.sets.filter(set=>
+  const last=history[0],older=history[1];
+  const lastTrend=last?weightProgress(last.weightKg,history.slice(1)):null;
+  // Suggested weights are not achievements until a set is edited or confirmed.
+  const currentWeights=entry.sets.filter(set=>
     set.changedByUser===true||set.weightEdited===true||set.repsEdited===true
       ||set.acknowledged===true||set.done===true||isLoggedSet(set)
   ).map(set=>set.weight===''||set.weight==null?null:toKg(set.weight,equipmentUnit(equipment)))
     .filter(weight=>weight!=null&&Number.isFinite(weight)&&weight>=0);
-  const currentKg=entered.length?Math.max(...entered):null;
+  const currentKg=currentWeights.length?Math.max(...currentWeights):null;
   const currentTrend=currentKg==null?null:weightProgress(currentKg,history);
-  const currentLabel=currentTrend
-    ?'Current draft '+displayWeight(currentKg,equipment)+' · '+weightProgressText(currentTrend,equipment)+' · Not saved'
-    :'Current: suggested values only. Edit or confirm a set to compare.';
   return {
-    history,previousKg:previous?.weightKg??null,
-    previousStatus:previousTrend?.status||'none',previousLabel,
-    currentStatus:currentTrend?.status||'none',currentLabel,
-    status:currentTrend?.status||'none'
+    history,olderKg:older?.weightKg??null,lastKg:last?.weightKg??null,currentKg,
+    olderDate:older?.session.date||'',lastDate:last?.session.date||'',
+    lastTrend,currentTrend,lastStatus:lastTrend?.status||'none',currentStatus:currentTrend?.status||'none'
   };
 }
-function weightBenchmarkContents(benchmark){
-  return '<div class="weight-trend-row weight-status-'+benchmark.previousStatus+'">'+esc(benchmark.previousLabel)+'</div>'
-    +'<div class="weight-trend-row weight-status-'+benchmark.currentStatus+'">'+esc(benchmark.currentLabel)+'</div>';
+function weightComparisonCard(title,weightKg,date,trend,equipment,mode){
+  const live=mode==='live';
+  const status=trend?.status||'none';
+  const value=weightKg==null?'—':displayWeight(weightKg,equipment);
+  let label;
+  if(mode==='older')label=weightKg==null?'No earlier record':'Earlier saved weight';
+  else if(weightKg==null)label=live?'Edit or confirm a set to compare':'No saved workout yet';
+  else label=weightProgressText(trend,equipment)+(live?' · Not saved':'');
+  return '<section class="weight-comparison-card weight-status-'+status+'">'
+    +'<div class="weight-comparison-title">'+esc(title)
+    +(live?'<span class="weight-live-label">LIVE</span>':'<span class="weight-saved-label">SAVED</span>')+'</div>'
+    +'<div class="weight-comparison-date">'+esc(date?prettyDate(date):(live?'Unsaved workout':'No date'))+'</div>'
+    +'<div class="weight-comparison-value">'+esc(value)+'</div>'
+    +'<div class="weight-comparison-result">'+esc(label)+'</div></section>';
+}
+function weightBenchmarkContents(benchmark,equipment){
+  return '<div class="weight-comparison-grid">'
+    +weightComparisonCard('Last-last',benchmark.olderKg,benchmark.olderDate,null,equipment,'older')
+    +weightComparisonCard('Last workout',benchmark.lastKg,benchmark.lastDate,benchmark.lastTrend,equipment,'saved')
+    +weightComparisonCard('Current workout',benchmark.currentKg,'',benchmark.currentTrend,equipment,'live')
+    +'</div><p class="weight-comparison-note">Last-last → Last → Current. Same exercise and machine.</p>';
 }
 function weightBenchmarkMarkup(ex,entry,equipment){
   if(fixedZeroWeight(ex))return '';
   const benchmark=weightBenchmark(ex,entry,equipment);
   return '<div class="weight-benchmark" data-weight-benchmark="'+esc(ex.id)+'" aria-live="polite">'
-    +weightBenchmarkContents(benchmark)+'</div>';
+    +weightBenchmarkContents(benchmark,equipment)+'</div>';
 }
 function lastMatchingMachineLog(exId,equipId){
   const selected=db.equipment.find(e=>e.id===equipId && e.exerciseId===exId);
@@ -980,7 +991,7 @@ function refreshSetUI(ex){
   const statusNode=card?.querySelector('[data-weight-benchmark]');
   if(statusNode){
     statusNode.className='weight-benchmark';
-    statusNode.innerHTML=weightBenchmarkContents(benchmark);
+    statusNode.innerHTML=weightBenchmarkContents(benchmark,equipment);
   }
   entry.sets.forEach((set,i)=>{
     const row=card?.querySelector('[data-set-row="'+i+'"]');
