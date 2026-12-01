@@ -271,7 +271,7 @@ function branchesUsingNamedMachine(exId,name){
     eq.exerciseId===exId&&normalizeMachine(eq.name)===normalized
   );
   // Branch badges reflect workouts actually saved, not profile creation.
-  const ids=new Set();
+  const ids=new Set(related.filter(eq=>eq.everLogged===true).map(eq=>eq.gymId));
   const relatedIds=new Set(related.map(eq=>eq.id));
   for(const session of db.sessions){
     if(session.logs?.some(log=>log.exId===exId&&relatedIds.has(log.equipId)))
@@ -339,7 +339,7 @@ function sharedMachineOptions(exId,gymId=db.currentGymId){
   }
   const candidates=db.equipment.filter(eq=>
     eq.exerciseId===exId && eq.gymId!==gymId && !eq.archived
-    && loggedEquipment.has(eq.id)
+    && (loggedEquipment.has(eq.id)||eq.everLogged===true)
     && !genericMachines.has(normalizeMachine(eq.name))
   ).sort((a,b)=>a.name.localeCompare(b.name));
   return candidates.filter(eq=>{
@@ -808,7 +808,7 @@ function renderEquipmentResults() {
   const filtered=db.equipment.filter(eq=>
     (allBranches || eq.gymId===db.currentGymId)
     && !db.gyms.find(g=>g.id===eq.gymId)?.hidden
-    && (visibleStandardNames.has(normalizeMachine(eq.name))||equipmentHasSavedWorkouts(eq.id))
+    && (visibleStandardNames.has(normalizeMachine(eq.name))||eq.everLogged===true||equipmentHasSavedWorkouts(eq.id))
     && (`${getEx(eq.exerciseId)?.name||''} ${eq.name} ${eq.notes||''} ${db.gyms.find(g=>g.id===eq.gymId)?.name||''} ${eq.archived?'archived':''}`).toLowerCase().includes(term)
   );
   // Consistent Day 1 to Day 3 exercise sequence for every branch.
@@ -842,7 +842,7 @@ function renderEquipmentResults() {
     previousBranch=first.gymId;
     return `${branchHeading}<div class="panel"><h3>${esc(heading)}</h3>${groupEquipment.map(eq=>{
       const last=lastLog(eq.exerciseId,eq.id);
-      const details=last?last.sets.filter(set=>set.reps).map(set=>`${displayWeight(set.weightKg,eq)} × ${set.reps}`).join(', '):'No logs yet';
+      const details=last?last.sets.filter(set=>set.reps).map(set=>`${displayWeight(set.weightKg,eq)} × ${set.reps}`).join(', '):'No personal logs yet';
       return `<div class="eq-item"><div class="row between"><div class="grow"><strong>${esc(eq.name)}</strong> ${eq.archived?'<span class="equipment-archived-label">Archived</span>':''}<div class="description">${eq.notes?esc(eq.notes):'No machine settings saved'}</div><div class="tiny muted">Last: ${esc(details)}</div></div><div class="equipment-list-actions"><button type="button" class="btn small" data-action="editMachine" data-eqid="${esc(eq.id)}">Edit</button><button type="button" class="btn small" data-action="archiveMachine" data-eqid="${esc(eq.id)}">${eq.archived?'Restore':'Archive'}</button><button type="button" class="btn small danger" data-action="deleteMachine" data-eqid="${esc(eq.id)}">Delete</button></div></div></div>`;
     }).join('')}</div>`;
   }).join('');
@@ -1139,6 +1139,10 @@ function saveEditedSession(){
   original.date=pending.date;
   original.day=pending.day;
   original.logs=pending.logs.map(log=>({...log,sets:log.sets.map(set=>({...set}))}));
+  for(const log of original.logs){
+    const eq=db.equipment.find(item=>item.id===log.equipId);
+    if(eq)eq.everLogged=true;
+  }
   for(const [id,name] of newNames){
     const equipment=db.equipment.find(item=>item.id===id);
     if(equipment){equipment.name=name;fillEmptyNamedMachineDrafts(equipment);}
@@ -1335,6 +1339,10 @@ function saveSession(){if(allBranches){toast('Select a branch before logging wor
   const completed=logs.filter(x=>x.exId!=='pull-up-optional').reduce((s,x)=>s+x.sets.length,0);
   if(completed<planned&&!confirm(`Only ${completed} of ${planned} planned sets are logged. Save this partial workout?`))return;
   db.sessions.push({id:uid(),gymId:db.currentGymId,day:db.day,date:workoutDate,createdAt:new Date().toISOString(),logs});
+  for(const log of logs){
+    const eq=db.equipment.find(item=>item.id===log.equipId);
+    if(eq)eq.everLogged=true;
+  }
    workoutDate=today();workoutDateCustomized=false;
   delete db.drafts[draftKey()];saveDB();historyBranchSelection=ALL_BRANCHES;tab='history';render(true);toast('Workout saved to this device.');
 }
