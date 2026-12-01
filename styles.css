@@ -931,6 +931,7 @@ main{padding-top:12px}
 .workout-page .workout-date-inline{display:flex;align-items:center;gap:5px;min-width:0;font-size:10px;color:var(--muted);font-weight:700}
 .workout-page .workout-date-inline input[type="date"]{min-width:0;width:100%;min-height:36px;padding:5px 6px;font-size:12px}
 .workout-page .workout-tools #workoutSearch{width:100%;min-width:0;margin:0;min-height:36px}
+.workout-page .workout-tools #workoutSearch:only-child{grid-column:1/-1}
 .workout-page .exercise-card{margin:6px 0;padding:9px 10px}
 .workout-page .ex-title-row>.grow{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
 .workout-page .exercise-title{margin:0}
