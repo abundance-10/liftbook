@@ -344,27 +344,29 @@ function weightBenchmark(ex,entry,equipment){
     lastTrend,currentTrend,lastStatus:lastTrend?.status||'none',currentStatus:currentTrend?.status||'none'
   };
 }
-function weightComparisonCard(title,weightKg,date,trend,equipment,mode){
-  const live=mode==='live';
+function weightComparisonCard(title,weightKg,referenceKg,date,referenceDate,trend,equipment,live){
   const status=trend?.status||'none';
   const value=weightKg==null?'—':displayWeight(weightKg,equipment);
-  let label;
-  if(mode==='older')label=weightKg==null?'No earlier record':'Earlier saved weight';
-  else if(weightKg==null)label=live?'Edit or confirm a set to compare':'No saved workout yet';
-  else label=weightProgressText(trend,equipment)+(live?' · Not saved':'');
+  const previous=referenceKg==null?'No earlier saved weight':displayWeight(referenceKg,equipment);
+  const previousDate=referenceDate?prettyDate(referenceDate):'';
+  const label=weightKg==null
+    ?(live?'Edit or confirm a set to compare':'No saved session yet')
+    :weightProgressText(trend,equipment);
   return '<section class="weight-comparison-card weight-status-'+status+'">'
     +'<div class="weight-comparison-title">'+esc(title)
-    +(live?'<span class="weight-live-label">LIVE</span>':'<span class="weight-saved-label">SAVED</span>')+'</div>'
-    +'<div class="weight-comparison-date">'+esc(date?prettyDate(date):(live?'Unsaved workout':'No date'))+'</div>'
-    +'<div class="weight-comparison-value">'+esc(value)+'</div>'
-    +'<div class="weight-comparison-result">'+esc(label)+'</div></section>';
+    +'<span class="'+(live?'weight-live-label':'weight-saved-label')+'">'+(live?'LIVE':'SAVED')+'</span></div>'
+    +'<div class="weight-comparison-main"><strong class="weight-comparison-value">'+esc(value)+'</strong>'
+    +'<span class="weight-comparison-date">'+esc(date?prettyDate(date):(live?'Unsaved workout':'No date'))+'</span></div>'
+    +'<div class="weight-comparison-reference">'+esc(live?'Last workout':'Last-last')+': <strong>'+esc(previous)+'</strong>'
+    +(previousDate?' · '+esc(previousDate):'')+'</div>'
+    +'<div class="weight-comparison-result">'+esc(label)+(live&&weightKg!=null?' · Not saved':'')+'</div>'
+    +'</section>';
 }
 function weightBenchmarkContents(benchmark,equipment){
   return '<div class="weight-comparison-grid">'
-    +weightComparisonCard('Last-last',benchmark.olderKg,benchmark.olderDate,null,equipment,'older')
-    +weightComparisonCard('Last workout',benchmark.lastKg,benchmark.lastDate,benchmark.lastTrend,equipment,'saved')
-    +weightComparisonCard('Current workout',benchmark.currentKg,'',benchmark.currentTrend,equipment,'live')
-    +'</div><p class="weight-comparison-note">Last-last → Last → Current. Same exercise and machine.</p>';
+    +weightComparisonCard('Last vs last-last',benchmark.lastKg,benchmark.olderKg,benchmark.lastDate,benchmark.olderDate,benchmark.lastTrend,equipment,false)
+    +weightComparisonCard('Current vs last',benchmark.currentKg,benchmark.lastKg,'',benchmark.lastDate,benchmark.currentTrend,equipment,true)
+    +'</div>';
 }
 function weightBenchmarkMarkup(ex,entry,equipment){
   if(fixedZeroWeight(ex))return '';
@@ -608,12 +610,14 @@ function viewWorkout(){
   const dayExercises=EXERCISES.filter(ex=>ex.day===db.day);
   const total=dayExercises.filter(x=>!x.optional).reduce((sum,x)=>sum+x.sets,0);
   const completed=allBranches?0:completedInDraft();
-  return `<div class="workout-page"><div class="hero"><div><span class="kicker">Workout log</span><h1>Build your record.</h1><p class="subtitle">Different branches. Separate machine histories.</p></div></div>
+  return `<div class="workout-page"><div class="hero"><div><span class="kicker">Workout log</span><h1>Record workout</h1><p class="subtitle">Different branches. Separate machine histories.</p></div></div>
   ${gymSwitch()}
   <div class="day-picker">${DAYS.map(d=>{const c=EXERCISES.filter(x=>x.day===d&&!x.optional).reduce((sum,x)=>sum+x.sets,0);return `<button class="day-btn ${db.day===d?'selected':''}" data-action="day" data-day="${d}"><strong>Day ${d}</strong><small>${c} sets</small></button>`;}).join('')}</div>
   <div class="session-overview"><div><strong>Day ${db.day} · ${allBranches?'All branches':esc(gym().name)}</strong><div class="muted tiny">${prettyDate(workoutDate)} · ${dayExercises.filter(x=>!x.optional).length} exercises</div></div><span class="summary-chip" id="completeChip">${allBranches?'View only':`${completed} / ${total} ready`}</span></div>
-  ${allBranches?'':`<div class="workout-date-row"><label for="workoutDate">Workout date</label><input id="workoutDate" type="date" max="${today()}" value="${esc(workoutDate)}" aria-label="Workout date"></div>`}
-  <input class="text-input" id="workoutSearch" type="search" autocomplete="off" placeholder="Search exercise or machine" aria-label="Search exercises or machines" value="${esc(workoutSearch)}">
+  <div class="workout-tools">
+    ${allBranches?'':`<label class="workout-date-inline" for="workoutDate"><span>Date</span><input id="workoutDate" type="date" max="${today()}" value="${esc(workoutDate)}" aria-label="Workout date"></label>`}
+    <input class="text-input" id="workoutSearch" type="search" autocomplete="off" placeholder="Search exercises" aria-label="Search exercises or machines" value="${esc(workoutSearch)}">
+  </div>
   ${allBranches?'':'<p class="workout-set-hint">Previous weights and max reps are suggestions. Change a value or tap its set number to confirm.</p>'}
   ${allBranches?'<p class="all-branch-notice">Viewing machine records from every gym. Select one branch to log a workout.</p>':''}
   <div id="exerciseList">${renderWorkoutResults()}</div>
