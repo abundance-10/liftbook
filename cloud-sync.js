@@ -25,6 +25,7 @@
   let sharedWorkspace=null, sharedRole=null, ownerInviteCode='', accessReady=false;
   let accountChecking=!!auth;
   const SHARED_SHADOW_PREFIX='liftbook.shared.shadow.v2.';
+  const MEMBERSHIP_CACHE_PREFIX='liftbook.workspace.member.v1.';
 
   // Read Supabase's short-lived recovery token, then remove it from the URL.
   // Keep recovery tokens in memory, never in local storage or workout backups.
@@ -295,7 +296,10 @@
     sharedRole=member?.role||null;
     accessReady=false;
     window.liftbookApp.activateAccount(userId,sharedRole==='owner');
-    if(!sharedWorkspace){accountChecking=false;tab='settings';render();return;}
+    if(!sharedWorkspace){
+      localStorage.removeItem(MEMBERSHIP_CACHE_PREFIX+accountId);
+      accountChecking=false;tab='settings';render();return;
+    }
     if(sharedRole==='owner'){
       const result=await callApi('/rest/v1/liftbook_shared_workspaces?select=invite_code&id=eq.'
         +encodeURIComponent(sharedWorkspace)+'&limit=1','GET');
@@ -304,10 +308,30 @@
     await syncSharedCatalog();
     if(!auth||auth.user.id!==userId)return;
     accessReady=true;
+    localStorage.setItem(MEMBERSHIP_CACHE_PREFIX+accountId,JSON.stringify({
+      workspace_id:sharedWorkspace,role:sharedRole
+    }));
     accountChecking=false;
     render();
   }
 
+  function resumeOfflineAccount(){
+    if(!auth)return false;
+    try{
+      const saved=JSON.parse(localStorage.getItem(MEMBERSHIP_CACHE_PREFIX+auth.user.id));
+      const personal=localStorage.getItem('liftbook.account.v2.'+auth.user.id);
+      if(!saved?.workspace_id||!personal)return false;
+      window.liftbookApp.activateAccount(auth.user.id,saved.role==='owner');
+      if(!db.gyms.some(g=>!g.hidden))return false;
+      sharedWorkspace=saved.workspace_id;
+      sharedRole=saved.role;
+      ownerInviteCode='';
+      accessReady=true;
+      accountChecking=false;
+      render();
+      return true;
+    }catch(error){return false;}
+  }
   function hasFocusedEditor() {
     const element=document.activeElement;
     return !!(element?.isConnected && element.matches?.('input, textarea, select, [contenteditable="true"]'));
@@ -675,8 +699,9 @@
       }catch(error){
         lastError=errorString(error);
         accountChecking=false;
-        tab='settings';
-        render();
+        const offline=(!navigator.onLine||/network unavailable/i.test(lastError))
+          &&resumeOfflineAccount();
+        if(!offline){tab='settings';render();}
       }
     })();
   }else{
