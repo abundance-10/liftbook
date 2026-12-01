@@ -588,10 +588,24 @@ function exerciseCard(ex,idx){
   const allHistory=exerciseHistoryMarkup(ex.id);
   const shared=sharedMachineOptions(ex.id);
   const related=relatedMachineOptions(ex.id);
-  const ownOptions=machines.map(m=>`<option value="${esc(m.id)}" ${m.id===entry.equipId?'selected':''}>${esc(machineDropdownLabel(m))}</option>`).join('');
-  const options=shared.length||related.length
-    ? `<optgroup label="This branch">${ownOptions}</optgroup>${related.length?`<optgroup label="Same machine used for another exercise">${related.map(eq=>`<option value="related:${esc(eq.id)}">${esc(eq.name)} · ${esc(getEx(eq.exerciseId)?.name||'Other exercise')}</option>`).join('')}</optgroup>`:''}${shared.length?`<optgroup label="Shared from other branches">${shared.map(eq=>`<option value="shared:${esc(eq.id)}">${esc(machineDropdownLabel(eq,true))}</option>`).join('')}</optgroup>`:''}`
-    : ownOptions;
+  // Show one ungrouped list. A name is selectable once, regardless of origin.
+  const usedNames=new Set();
+  const ownOptions=machines.map(m=>{
+    usedNames.add(normalizeMachine(m.name));
+    return `<option value="${esc(m.id)}" ${m.id===entry.equipId?'selected':''}>${esc(machineDropdownLabel(m))}</option>`;
+  });
+  const extraOptions=[...related.map(eq=>({eq,prefix:'related:'})),...shared.map(eq=>({eq,prefix:'shared:'}))]
+    .filter(({eq})=>{
+      const normalized=normalizeMachine(eq.name);
+      if(usedNames.has(normalized))return false;
+      usedNames.add(normalized);
+      return true;
+    })
+    .sort((a,b)=>a.eq.name.localeCompare(b.eq.name))
+    .map(({eq,prefix})=>
+      `<option value="${prefix+esc(eq.id)}">${esc(prefix==='shared:'?machineDropdownLabel(eq,true):eq.name)}</option>`
+    );
+  const options=ownOptions.concat(extraOptions).join('');
   return `<article class="exercise-card" data-ex-card="${esc(ex.id)}">
     <div class="ex-title-row"><span class="ex-num">${ex.optional?'+':String(idx+1).padStart(2,'0')}</span><div class="grow"><div class="exercise-title">${esc(ex.name)}</div><div class="exercise-meta">${ex.optional?'1 OPTIONAL SET · MAX CLEAN REPS':`${ex.sets} SETS · ${ex.min}–${ex.max} REPS`} · ${ex.rir} RIR · ${timestr(ex.rest)}</div></div></div>
     <div class="ex-fields"><div><label for="equipment-${esc(ex.id)}" class="label">${ex.kind==='Machine'||ex.kind==='Cable'?'Machine / station':'Equipment'}</label><select class="equip-select" data-equip="${esc(ex.id)}" id="equipment-${esc(ex.id)}">${options}</select></div><div class="workout-machine-actions"><button type="button" class="btn small" data-action="manageWorkoutMachine" data-exid="${esc(ex.id)}">Edit</button><button type="button" class="btn small" data-action="addMachine" data-exid="${esc(ex.id)}">+ New</button></div></div>
@@ -671,8 +685,11 @@ function viewHistory(){
 
 function renderEquipmentResults() {
   const term=machineSearch.trim().toLowerCase();
+  // Standard equipment stays visible; named profiles appear after logging.
+  const visibleStandardNames=new Set(['default machine','default equipment','bodyweight','bar','dumbbell','bar / rack','dumbbell rack','bar / dumbbell']);
   const filtered=db.equipment.filter(eq=>
     (allBranches || eq.gymId===db.currentGymId)
+    && (visibleStandardNames.has(normalizeMachine(eq.name))||equipmentHasSavedWorkouts(eq.id))
     && (`${getEx(eq.exerciseId)?.name||''} ${eq.name} ${eq.notes||''} ${db.gyms.find(g=>g.id===eq.gymId)?.name||''} ${eq.archived?'archived':''}`).toLowerCase().includes(term)
   );
   const groupKeys=[...new Set(filtered.map(eq=>allBranches?eq.gymId+'|'+eq.exerciseId:eq.exerciseId))];
@@ -696,7 +713,7 @@ function viewEquipment(){
    <input class="text-input" id="machineSearch" type="search" autocomplete="off" aria-label="Search exercises or machines" placeholder="Search exercise or machine" value="${esc(machineSearch)}">
    ${allBranches?'<p class="all-branch-notice">Select a specific branch to add equipment.</p>':''}
    <div id="equipmentResults">${renderEquipmentResults()}</div>
-   <p class="note">Named machines are shared across branches. Archived profiles remain listed here but are hidden from workout selections. Only unused profiles can be deleted.</p>`;
+   <p class="note">Named machines appear here after their first saved workout. Standard equipment stays visible. Unsaved machine names remain selectable in Record Workout.</p>`;
 }
 function viewSettings(){
   return `
