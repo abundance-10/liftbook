@@ -22,6 +22,8 @@
   let sessionEmailHint = '';
   let resetRequestOpen = false;
   let resetNotice = '';
+  let sharedWorkspace=null, sharedRole=null, ownerInviteCode='', accessReady=false;
+  const SHARED_SHADOW_PREFIX='liftbook.shared.shadow.v2.';
 
   // Read Supabase's short-lived recovery token, then remove it from the URL.
   // Keep recovery tokens in memory, never in local storage or workout backups.
@@ -47,8 +49,12 @@
   }
   function storeAuth(value) {
     auth=value;
-    if (value) localStorage.setItem(AUTH_STORE,JSON.stringify(value));
-    else localStorage.removeItem(AUTH_STORE);
+    if(value)localStorage.setItem(AUTH_STORE,JSON.stringify(value));
+    else{
+      localStorage.removeItem(AUTH_STORE);
+      accessReady=false;sharedWorkspace=null;sharedRole=null;ownerInviteCode='';
+      window.liftbookApp?.lockPersonalRecords?.();
+    }
   }
   function errorString(error) {
     return error && error.message ? error.message : 'Connection failed';
@@ -113,12 +119,14 @@
       sessionEmailHint=prev.user.email||'';
       sessionNotice='Cloud Sync session expired. Sign in again to resume syncing. Local workouts remain saved.';
       storeAuth(null);
+      render();
       throw new Error('Cloud Sync session expired. Sign in again.');
     }
     if (!result || !result.access_token) {
       sessionEmailHint=prev.user.email||'';
       sessionNotice='Cloud Sync session expired. Sign in again to resume syncing. Local workouts remain saved.';
       storeAuth(null);
+      render();
       throw new Error('Cloud Sync session expired. Sign in again.');
     }
     acceptAuth(result);
@@ -159,13 +167,11 @@
     return {type:key.slice(0,i),id:key.slice(i+1)};
   }
   function records() {
+    // Strictly personal data. Shared gyms and equipment use a separate catalog.
     const map={};
-    for (const g of db.gyms) if(g && g.id) map[compound('gym',g.id)]=g;
-    for (const e of db.equipment) if(e && e.id) map[compound('equipment',e.id)]=e;
-    for (const s of db.sessions) if(s && s.id) map[compound('session',s.id)]=s;
-    for (const key of Object.keys(db.drafts)) {
-      if (key && db.drafts[key]) map[compound('draft',key)]=db.drafts[key];
-    }
+    for(const s of db.sessions)if(s?.id)map[compound('session',s.id)]=s;
+    for(const key of Object.keys(db.drafts))
+      if(key&&db.drafts[key])map[compound('draft',key)]=db.drafts[key];
     return map;
   }
   function applyRecord(type,id,payload) {
@@ -189,7 +195,7 @@
     const all=[];
     let offset=0;
     for(;;) {
-      const rows=await callApi('/rest/v1/liftbook_records?select=record_type,record_id,payload,updated_at&order=updated_at.asc&limit=500&offset='+offset,'GET');
+      const rows=await callApi('/rest/v1/liftbook_records?select=record_type,record_id,payload,updated_at&record_type=in.(session,draft)&order=updated_at.asc&limit=500&offset='+offset,'GET');
       if(!Array.isArray(rows))throw new Error('Invalid cloud response');
       all.push.apply(all,rows);
       if(rows.length<500)break;
@@ -208,36 +214,131 @@
       await callApi('/rest/v1/liftbook_records?on_conflict=user_id,record_type,record_id','POST',part);
     }
   }
+
+  function sharedShadowKey(){return SHARED_SHADOW_PREFIX+sharedWorkspace+'.'+auth.user.id;}
+  function readSharedShadow(){
+    try{return JSON.parse(localStorage.getItem(sharedShadowKey()))||{};}
+    catch(e){return {};}
+  }
+  function readLocalCatalog(){
+    const map={};
+    for(const g of db.gyms)if(g?.id)map[compound('gym',g.id)]=g;
+    for(const e of db.equipment)if(e?.id)map[compound('equipment',e.id)]=e;
+    return map;
+  }
+  async function fetchSharedCatalog(){
+    const all=[];let offset=0;
+    for(;;){
+      const rows=await callApi('/rest/v1/liftbook_shared_catalog?select=record_type,record_id,payload,updated_at&workspace_id=eq.'
+        +encodeURIComponent(sharedWorkspace)+'&order=updated_at.asc&limit=500&offset='+offset,'GET');
+      if(!Array.isArray(rows))throw new Error('Shared gym catalog unavailable.');
+      all.push(...rows);
+      if(rows.length<500)break;
+      offset+=rows.length;
+      if(offset>50000)throw new Error('Shared catalog too large.');
+    }
+    return all;
+  }
+  async function sendCatalog(rows){
+    for(let i=0;i<rows.length;i+=50){
+      const batch=rows.slice(i,i+50).map(({type,id,payload})=>({
+        workspace_id:sharedWorkspace,record_type:type,record_id:id,payload,updated_at:new Date().toISOString()
+      }));
+      await callApi('/rest/v1/liftbook_shared_catalog?on_conflict=workspace_id,record_type,record_id','POST',batch);
+    }
+  }
+  async function syncSharedCatalog(){
+    if(!auth||!sharedWorkspace)return;
+    const currentId=auth.user.id;
+    const rows=await fetchSharedCatalog();
+    if(!auth||auth.user.id!==currentId)return;
+    const remote={};
+    for(const r of rows)if(['gym','equipment'].includes(r.record_type)&&r.payload&&r.record_id)
+      remote[compound(r.record_type,r.record_id)]=r.payload;
+    const local=readLocalCatalog();
+    const previous=readSharedShadow();
+    const merged={...remote},writes=[];
+    for(const key of new Set([...Object.keys(remote),...Object.keys(local),...Object.keys(previous)])){
+      const base=previous[key];
+      const localExists=Object.hasOwn(local,key),remoteExists=Object.hasOwn(remote,key);
+      const locallyChanged=base!==undefined
+        &&(localExists?digest(local[key])!==base:base!==deletedDigest);
+      const {type,id}=parseCompound(key);
+      if(locallyChanged){
+        const payload=localExists?local[key]:TOMBSTONE;
+        if(!remoteExists||digest(remote[key])!==digest(payload))writes.push({type,id,payload});
+        merged[key]=payload;
+      }else if(!remoteExists&&localExists&&sharedRole==='owner'&&base===undefined){
+        merged[key]=local[key];writes.push({type,id,payload:local[key]});
+      }else if(!remoteExists)delete merged[key];
+    }
+    if(writes.length)await sendCatalog(writes);
+    if(!auth||auth.user.id!==currentId)return;
+    const records=Object.entries(merged).map(([key,payload])=>({
+      record_type:parseCompound(key).type,record_id:parseCompound(key).id,payload
+    }));
+    window.liftbookApp.applySharedCatalog(records);
+    const next={};
+    for(const [key,payload] of Object.entries(merged))next[key]=digest(payload);
+    // Retain deletion markers to distinguish deletion from new records.
+    for(const key of Object.keys(previous))if(!Object.hasOwn(next,key))next[key]=deletedDigest;
+    localStorage.setItem(sharedShadowKey(),JSON.stringify(next));
+  }
+  async function setupAccount(){
+    if(!auth)return;
+    const userId=auth.user.id;
+    const membership=await callApi('/rest/v1/liftbook_shared_members?select=workspace_id,role&limit=1','GET');
+    if(!auth||auth.user.id!==userId)return;
+    const member=Array.isArray(membership)?membership[0]:null;
+    sharedWorkspace=member?.workspace_id||null;
+    sharedRole=member?.role||null;
+    accessReady=false;
+    window.liftbookApp.activateAccount(userId,sharedRole==='owner');
+    if(!sharedWorkspace){tab='settings';render();return;}
+    if(sharedRole==='owner'){
+      const result=await callApi('/rest/v1/liftbook_shared_workspaces?select=invite_code&id=eq.'
+        +encodeURIComponent(sharedWorkspace)+'&limit=1','GET');
+      ownerInviteCode=Array.isArray(result)?result[0]?.invite_code||'':'';
+    }else ownerInviteCode='';
+    await syncSharedCatalog();
+    if(!auth||auth.user.id!==userId)return;
+    accessReady=true;
+    render();
+  }
+
   function hasFocusedEditor() {
     const element=document.activeElement;
     return !!(element?.isConnected && element.matches?.('input, textarea, select, [contenteditable="true"]'));
   }
   function schedule() {
-    if (!auth || applying || recovery || resetRequestOpen) return;
+    if (!auth || !accessReady || applying || recovery || resetRequestOpen) return;
     if (timer) clearTimeout(timer);
     timer=setTimeout(()=>{timer=null;syncNow();},1400);
   }
   async function syncNow() {
     if (recovery || resetRequestOpen) return;
-    if (!auth || !navigator.onLine) { setStatus(); return; }
+    if (!auth || !navigator.onLine || !accessReady) { setStatus(); return; }
     if (hasFocusedEditor()) { syncDeferred=true; setStatus(); return; }
     if (inFlight) { runAgain=true; return; }
     syncDeferred=false;
     inFlight=true;
     setStatus();
     try {
+      const originalUser=auth.user.id;
+      await syncSharedCatalog();
       const remote=await remoteRecords();
+      if(!auth||auth.user.id!==originalUser)return;
       // The user may start typing while the network request is running.
       // Retry later instead of rebuilding the page or replacing draft inputs.
       if (hasFocusedEditor()) { syncDeferred=true; return; }
       const prior=readShadow();
       const remoteMap={};
       for (const row of remote) {
-        if(TYPES.includes(row.record_type)&&typeof row.record_id==='string'&&row.payload)
+        if(['session','draft'].includes(row.record_type)&&typeof row.record_id==='string'&&row.payload)
           remoteMap[compound(row.record_type,row.record_id)]=row.payload;
       }
       // Fresh installations should not upload placeholder "My Gym" records.
-      const fresh=remote.length>0 && !Object.keys(prior).length && looksUnmodified();
+      const fresh=false; // Existing personal drafts are never discarded.
       let dirty=false;
       if(fresh) {
         db.gyms=[];db.equipment=[];db.sessions=[];db.drafts={};
@@ -271,14 +372,7 @@
           writes.push({type:meta.type,id:meta.id,payload:local[key]});
         }
       }
-      if(db.gyms.length===0){
-        // A sync cannot leave the workout UI without a branch.
-        const id=crypto.randomUUID ? crypto.randomUUID() : 'gym-'+Date.now();
-        const replacement={id,name:'My Gym'};
-        db.gyms.push(replacement);
-        writes.push({type:'gym',id,payload:replacement});
-        dirty=true;
-      }
+      if(!db.gyms.length)throw new Error('Shared gym catalog is empty.');
       if(!db.gyms.some(g=>g.id===db.currentGymId)) {
         db.currentGymId=db.gyms[0].id;
         dirty=true;
