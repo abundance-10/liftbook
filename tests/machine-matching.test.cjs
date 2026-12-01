@@ -186,3 +186,19 @@ test('unused My Gym is hidden without deleting unsaved edited sets',()=>{
  assert.equal(controls.hideUnusedPlaceholderGyms(),false);
  assert.equal(controls.visibleGyms().length,2);
 });
+
+
+test('A second account sees used shared machines but never private loads',()=>{
+ const {db,engine}=fixture();
+ // The second user's personal sessions contain no first-user workouts.
+ db.sessions=[];
+ db.equipment.find(eq=>eq.id==='yoloMatrix').everLogged=true;
+ db.equipment.find(eq=>eq.id==='sunwayMatrix').everLogged=true;
+ const local=db.equipment.find(eq=>eq.id==='localMatrix');
+ assert.equal(engine.machineDropdownLabel(local),'Matrix Leg Press Machine · Sunway Geo, YOLO');
+ assert.deepEqual(engine.machineWeightHistory('leg-press','localMatrix'),[]);
+ assert.equal(engine.lastMatchingMachineLog('leg-press','localMatrix'),null);
+ db.equipment=db.equipment.filter(eq=>eq.id!=='localMatrix');
+ assert.ok(engine.sharedMachineOptions('leg-press','courtyard').some(eq=>eq.id==='yoloMatrix'||eq.id==='sunwayMatrix'));
+ assert.match(app,/eq\.everLogged===true\|\|equipmentHasSavedWorkouts\(eq\.id\)/);
+});
