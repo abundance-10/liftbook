@@ -144,3 +144,45 @@ test('Default machine has no shared branch suffix',()=>{
  const {engine,db}=fixture();
  assert.equal(engine.machineDropdownLabel(db.equipment.find(eq=>eq.id==='defaultA')),'Default machine');
 });
+
+
+test('unused My Gym is hidden without deleting unsaved edited sets',()=>{
+ const db={
+  gyms:[{id:'my',name:'My Gym'},{id:'courtyard',name:'Courtyard SS15'}],
+  currentGymId:'my',
+  equipment:[
+    {id:'default',gymId:'my',name:'Default machine',notes:'',archived:false},
+    {id:'bar',gymId:'my',name:'Bar',notes:'',archived:false}
+  ],
+  sessions:[],
+  drafts:{
+    'my|3':{entries:{
+      'leg-curl':{equipId:'default',sets:[
+        {weight:'45',reps:'6',changedByUser:true,weightEdited:true},
+        {weight:'45',reps:'6',changedByUser:true,weightEdited:true}
+      ]},
+      'rdl':{equipId:'bar',sets:[
+        {weight:'26.25',reps:'6',changedByUser:true,weightEdited:true}
+      ]}
+    }}
+  }
+ };
+ const normalizeMachine=s=>String(s||'').trim().toLowerCase();
+ const genericMachines=new Set(['default machine','default equipment','bodyweight','bar','dumbbell']);
+ const source=sliceRegion('function visibleGyms(){','function gymSwitch(){');
+ const controls=new Function('db','normalizeMachine','genericMachines','ALL_BRANCHES',
+   "let historyBranchSelection='my';\n"+source+'\nreturn {visibleGyms,editedSetsForGym,hideUnusedPlaceholderGyms};'
+ )(db,normalizeMachine,genericMachines,'__all_branches__');
+ const draftBefore=JSON.stringify(db.drafts);
+ assert.equal(controls.editedSetsForGym('my'),3);
+ assert.equal(controls.hideUnusedPlaceholderGyms(),true);
+ assert.equal(controls.visibleGyms().length,1);
+ assert.equal(db.currentGymId,'courtyard');
+ assert.equal(db.equipment.length,2);
+ assert.equal(JSON.stringify(db.drafts),draftBefore);
+ assert.equal(controls.hideUnusedPlaceholderGyms(),false);
+ db.gyms[0].hidden=false;
+ db.gyms[0].keepVisible=true;
+ assert.equal(controls.hideUnusedPlaceholderGyms(),false);
+ assert.equal(controls.visibleGyms().length,2);
+});
