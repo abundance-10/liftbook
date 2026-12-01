@@ -1188,3 +1188,23 @@ main{padding-top:7px}
   #view > .tile-grid .tile .value{font-size:15px}
   #view > .tile-grid .tile .unit{font-size:8px}
 }
+
+/* Account-required recording. Plans remain public while signed out. */
+.plan-preview-switch{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;margin:7px 0 12px;
+}
+.plan-preview-switch .btn{width:100%;min-width:0;min-height:33px;padding:6px;font-size:11px}
+.shared-invite{
+  margin:11px 0 10px;padding:10px;border:1px solid #345b7d;
+  border-radius:9px;background:#142840;
+}
+.shared-invite label{display:block;font-size:12px;margin-bottom:5px}
+.shared-invite input{width:100%;font-family:ui-monospace,monospace;font-size:12px}
+.shared-invite .btn{margin-top:7px}
+#joinSharedGymsForm{display:grid;gap:7px}
+#joinSharedGymsForm input{width:100%;font-family:ui-monospace,monospace}
+@media(max-width:550px){
+  .plan-preview-switch{margin-top:5px}
+  .plan-preview-switch .btn{font-size:10px}
+}
