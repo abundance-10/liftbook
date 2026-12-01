@@ -1208,3 +1208,30 @@ main{padding-top:7px}
   .plan-preview-switch{margin-top:5px}
   .plan-preview-switch .btn{font-size:10px}
 }
+
+/* Read-only catalog changes for signed-in shared workspace members. */
+.shared-activity-panel{min-width:0}
+.shared-activity-header{align-items:center;gap:10px;margin-bottom:4px}
+.shared-activity-header h2{margin:0}
+.shared-activity-header .btn{flex:none}
+#sharedActivityList{margin-top:8px}
+.shared-activity-item{
+  padding:9px 0;
+  border-bottom:1px solid rgba(160,189,218,.18);
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.shared-activity-item:last-of-type{border-bottom:0}
+.shared-activity-main{
+  display:flex;align-items:baseline;justify-content:space-between;
+  gap:5px 12px;flex-wrap:wrap;line-height:1.3;
+}
+.shared-activity-main strong{font-size:12px}
+.shared-activity-main time{font-size:10px;color:var(--muted);white-space:nowrap}
+.shared-activity-name{font-size:12px;font-weight:750;margin:3px 0}
+.shared-activity-detail{font-size:10px;color:var(--muted);line-height:1.4}
+#sharedActivityOlder[hidden]{display:none!important}
+@media(max-width:550px){
+  .shared-activity-main strong{font-size:11px}
+  .shared-activity-name{font-size:11px}
+}
