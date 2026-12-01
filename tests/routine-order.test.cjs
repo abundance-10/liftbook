@@ -54,7 +54,8 @@ test('Workout Plan page and generated PDF use the exact routine',()=>{
  assert.ok(pdf.includes('%%EOF'));
  for(const day of [1,2,3])assert.ok(pdf.includes('DAY '+day));
  assert.match(plan,/data-action="downloadPlanPdf"/);
- assert.match(app,/window\.LiftbookPlan\.createPdf\(\)/);
+ assert.match(app,/const provider=previewRoutine==='female'/);
+ assert.match(app,/provider\.createPdf\(\)/);
 });
 test('All branches Machines groups alphabetically in shared plan order',()=>{
  const db={
