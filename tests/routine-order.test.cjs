@@ -11,7 +11,7 @@ function region(start,end){
   assert.ok(first>=0&&last>first,'Missing source region '+start);
   return app.slice(first,last);
 }
-const EXERCISES=new Function(region('const EXERCISES = [','const UNIQUE_EXERCISES')+'return EXERCISES;')();
+const EXERCISES=new Function(region('const ORIGINAL_EXERCISES = [','const FEMALE_EXERCISES=[')+'return ORIGINAL_EXERCISES;')();
 const dayIds=day=>EXERCISES.filter(ex=>ex.day===day).map(ex=>ex.id);
 
 test('Day 1 leg curl immediately follows incline chest press',()=>{
@@ -43,7 +43,7 @@ test('History follows plan ordering without mutating saved session data',()=>{
 });
 test('Workout Plan page and generated PDF use the exact routine',()=>{
  const window={};
- new Function('window','EXERCISES','DAYS','esc',plan)(
+ new Function('window','ORIGINAL_EXERCISES','DAYS','esc',plan)(
    window,EXERCISES,[1,2,3],value=>String(value));
  const days=window.LiftbookPlan.days();
  for(const day of [1,2,3]){
