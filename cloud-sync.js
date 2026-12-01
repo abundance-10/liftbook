@@ -352,7 +352,8 @@
       const keys=new Set([...Object.keys(local),...Object.keys(remoteMap),...Object.keys(prior)]);
       for(const key of keys) {
         const meta=parseCompound(key);
-        if(!TYPES.includes(meta.type))continue;
+        // Legacy gym/equipment shadow entries must never become tombstones.
+        if(!['session','draft'].includes(meta.type))continue;
         const hasLocal=Object.prototype.hasOwnProperty.call(local,key);
         const hasRemote=Object.prototype.hasOwnProperty.call(remoteMap,key);
         const remotePayload=remoteMap[key];
