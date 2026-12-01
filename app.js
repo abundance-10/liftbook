@@ -1,9 +1,11 @@
 /* Liftbook: local-first iPhone PWA. No network requests or analytics. */
 'use strict';
 
-const KEY = 'liftbook.local.v1';
+const LEGACY_KEY='liftbook.local.v1';
+const ACCOUNT_KEY_PREFIX='liftbook.account.v2.';
+let KEY=LEGACY_KEY;
 const DAYS = [1, 2, 3];
-const EXERCISES = [
+const ORIGINAL_EXERCISES = [
   // Day 1, from the user's v28 routine
   { id:'bench', day:1, name:'Barbell Bench Press', sets:2, min:4, max:6, rir:'1–2', rest:240, kind:'Barbell' },
   { id:'leg-extension', day:1, name:'Leg Extension', sets:2, min:4, max:6, rir:'0–1', rest:120, kind:'Machine' },
@@ -31,7 +33,42 @@ const EXERCISES = [
   { id:'reverse-pec', day:3, name:'Reverse Pec Deck', sets:2, min:6, max:8, rir:'0–1', rest:120, kind:'Machine' },
   { id:'calf-raise', day:3, name:'Calf Raise', sets:2, min:8, max:10, rir:'0–1', rest:90, kind:'Machine' }
 ];
-const UNIQUE_EXERCISES = [...new Map(EXERCISES.map(ex => [ex.id, ex])).values()];
+
+const FEMALE_EXERCISES=[
+  {id:'machine-chest',day:1,name:'Machine Chest Press',sets:2,min:4,max:6,rir:'0–1',rest:180,kind:'Machine'},
+  {id:'incline-db',day:1,name:'Dumbbell Incline Chest Press',sets:2,min:4,max:6,rir:'1–2',rest:180,kind:'Dumbbell'},
+  {id:'hip-thrust',day:1,name:'Hip Thrust Machine / Glute Bridge Machine',sets:2,min:8,max:10,rir:'1–2',rest:180,kind:'Machine'},
+  {id:'squat-variation',day:1,name:'Any Squat Variation',sets:2,min:8,max:10,rir:'1–2',rest:180,kind:'Machine'},
+  {id:'overhead-triceps',day:1,name:'Dumbbell Overhead Triceps Extension',sets:2,min:8,max:10,rir:'0–1',rest:120,kind:'Dumbbell'},
+  {id:'rope-pushdown',day:1,name:'Rope Cable Triceps Pushdown',sets:2,min:8,max:10,rir:'0–1',rest:120,kind:'Cable'},
+  {id:'cable-lateral',day:1,name:'Cable Low Lateral Raise',sets:2,min:6,max:8,rir:'0–1',rest:120,kind:'Cable'},
+  {id:'bent-row',day:2,name:'Barbell Bent-Over Row',sets:2,min:4,max:6,rir:'1–2',rest:240,kind:'Barbell'},
+  {id:'lat-pulldown',day:2,name:'Cable Lat Pulldown',sets:2,min:4,max:6,rir:'0–1',rest:180,kind:'Cable'},
+  {id:'cable-row',day:2,name:'Cable Row (to Abs)',sets:2,min:4,max:6,rir:'0–1',rest:180,kind:'Cable'},
+  {id:'pull-up-optional',day:2,name:'Pull-Ups',sets:1,min:4,max:8,rir:'0–1',rest:0,kind:'Bodyweight',optional:true},
+  {id:'db-curl',day:2,name:'Dumbbell Curl',sets:2,min:8,max:10,rir:'0–1',rest:120,kind:'Dumbbell'},
+  {id:'hammer-curl',day:2,name:'Hammer Curl',sets:2,min:8,max:10,rir:'0–1',rest:120,kind:'Dumbbell'},
+  {id:'calf-raise',day:2,name:'Calf Raise',sets:2,min:8,max:10,rir:'0–1',rest:90,kind:'Machine'},
+  {id:'leg-press',day:3,name:'Leg Press',sets:2,min:4,max:6,rir:'0–1',rest:240,kind:'Machine'},
+  {id:'rdl',day:3,name:'Romanian Deadlift',sets:2,min:4,max:6,rir:'1–2',rest:240,kind:'Barbell'},
+  {id:'ohp',day:3,name:'Barbell Overhead Press',sets:2,min:4,max:6,rir:'1–2',rest:240,kind:'Barbell'},
+  {id:'leg-extension',day:3,name:'Leg Extension',sets:2,min:4,max:6,rir:'0–1',rest:120,kind:'Machine'},
+  {id:'db-lateral',day:3,name:'Dumbbell Lateral Raise',sets:2,min:6,max:8,rir:'0–1',rest:120,kind:'Dumbbell'},
+  {id:'leg-curl',day:3,name:'Leg Curl',sets:2,min:4,max:6,rir:'0–1',rest:120,kind:'Machine'},
+  {id:'reverse-pec',day:3,name:'Reverse Pec Deck',sets:2,min:6,max:8,rir:'0–1',rest:120,kind:'Machine'}
+];
+let EXERCISES=ORIGINAL_EXERCISES;
+let UNIQUE_EXERCISES=[...new Map(EXERCISES.map(ex=>[ex.id,ex])).values()];
+let activeUserId=null;
+let activeRoutine='original';
+let previewRoutine='original';
+function chooseRoutine(name){
+  activeRoutine=name==='female'?'female':'original';
+  EXERCISES=activeRoutine==='female'?FEMALE_EXERCISES:ORIGINAL_EXERCISES;
+  UNIQUE_EXERCISES=[...new Map(EXERCISES.map(ex=>[ex.id,ex])).values()];
+  previewRoutine=activeRoutine;
+}
+
 const $ = (selector) => document.querySelector(selector);
 const uid = () => (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -92,6 +129,48 @@ function loadDB(){
   return initialDB();
 }
 let db=loadDB();
+
+function activateAccount(id,isOwner){
+  if(!id)return;
+  const next=ACCOUNT_KEY_PREFIX+id;
+  if(activeUserId===id&&KEY===next)return;
+  // Preserve the original local data under its old key forever.
+  if(isOwner&&!localStorage.getItem(next)&&localStorage.getItem(LEGACY_KEY))
+    localStorage.setItem(next,localStorage.getItem(LEGACY_KEY));
+  KEY=next;
+  activeUserId=id;
+  db=loadDB();
+  chooseRoutine(isOwner?'original':(db.settings?.routine||'female'));
+  db.settings.routine=activeRoutine;
+  allBranches=false;
+  historyBranchSelection=ALL_BRANCHES;
+  expandedHistorySessions.clear();
+  expandedWorkoutHistory.clear();
+  workoutSearch='';
+  machineSearch='';
+}
+function lockPersonalRecords(){
+  activeUserId=null;
+  KEY=ACCOUNT_KEY_PREFIX+'signed-out';
+  db=initialDB();
+  chooseRoutine('original');
+  allBranches=false;
+  historyBranchSelection=ALL_BRANCHES;
+  previewRoutine='original';
+}
+function applySharedCatalog(rows){
+  const gyms=rows.filter(r=>r.record_type==='gym'&&!r.payload?._deleted).map(r=>r.payload);
+  const equipment=rows.filter(r=>r.record_type==='equipment'&&!r.payload?._deleted).map(r=>r.payload);
+  if(!gyms.length)throw Error('Shared gym catalog contains no branches.');
+  const changed=JSON.stringify(db.gyms)!==JSON.stringify(gyms)
+    ||JSON.stringify(db.equipment)!==JSON.stringify(equipment);
+  db.gyms=gyms;
+  db.equipment=equipment;
+  if(!db.gyms.some(g=>g.id===db.currentGymId&&!g.hidden))
+    db.currentGymId=db.gyms.find(g=>!g.hidden)?.id||db.gyms[0].id;
+  if(changed)saveDB();
+}
+
 let tab='workout';
 let toastTimeout;
 let machineSearch='';
@@ -792,7 +871,7 @@ function viewSettings(){
     ${preserved}
     <div class="panel"><h2>Units</h2><div class="settings-row"><div><strong>Default unit for new equipment</strong><small>Each machine has its own kg/lb unit.</small></div><select id="unitSelect" class="inline-select"><option value="kg" ${db.settings.unit==='kg'?'selected':''}>kg</option><option value="lb" ${db.settings.unit==='lb'?'selected':''}>lb</option></select></div><p>Set the weight unit for each machine. Barbell weights may vary by gym.</p></div>
     <div class="panel"><h2>Backup & restore</h2><p>Save your records outside Safari. Restore them anytime.</p><div class="card-actions"><button class="btn primary" data-action="export">Export backup</button><button class="btn" data-action="import">Import backup</button></div><div class="warning">iPhone browser storage can be cleared. Export backups regularly. Sign in under Cloud Sync to synchronize devices.</div></div>
-    <div class="panel"><h2>About your plan</h2><div class="stat-row"><span>Working sets per week</span><span class="value">${getSetCount()} + 1 optional</span></div><div class="stat-row"><span>Workout days</span><span class="value">3</span></div><div class="stat-row"><span>Routine source</span><span class="value">Your v28 PDF</span></div><p>Your plan includes rep ranges, RIR targets, and rest times. These defaults don't change when you log a session.</p><button class="btn small" data-action="help">Install on iPhone</button></div>
+    <div class="panel"><h2>About your plan</h2><div class="stat-row"><span>Working sets per week</span><span class="value">${getSetCount()} + 1 optional</span></div><div class="stat-row"><span>Workout days</span><span class="value">3</span></div><div class="stat-row"><span>Routine source</span><span class="value">${activeRoutine==='female'?'Female Beginner v7':'Your v28 PDF'}</span></div><p>Personal weights and session history are private. Branches and machines belong to your shared workspace.</p><button class="btn small" data-action="help">Install on iPhone</button></div>
     <div class="panel"><h2>Danger zone</h2><p>Delete all branches, machines, and history from this device.</p><button class="btn danger" data-action="clearAll">Erase all data</button></div>`;
 }
 
@@ -802,7 +881,18 @@ function render(resetScroll=false){
   const normalized=normalizeStandardEquipmentNames();
   if(hidden||normalized)saveDB();
   const view=$('#view');
-  view.innerHTML=tab==='workout'?viewWorkout():tab==='history'?viewHistory():tab==='equipment'?viewEquipment():tab==='plan'?(window.LiftbookPlan?window.LiftbookPlan.render():'<div class="panel">Workout Plan loading...</div>'):viewSettings();
+  const allowed=window.liftbookCloud?.canAccessPersonal?.()===true;
+  const planUI=()=>{
+    const provider=previewRoutine==='female'?window.LiftbookFemalePlan:window.LiftbookPlan;
+    const nav='<div class="plan-preview-switch"><button type="button" class="btn small '+(previewRoutine==='original'?'primary':'')+'" data-action="previewRoutine" data-routine="original">Original plan</button><button type="button" class="btn small '+(previewRoutine==='female'?'primary':'')+'" data-action="previewRoutine" data-routine="female">Female beginner</button></div>';
+    return nav+(provider?provider.render():'<div class="panel">Workout Plan loading...</div>');
+  };
+  if(tab==='settings'){
+    view.innerHTML=allowed?viewSettings():'<section class="panel sync-panel" id="cloudPanel"><h2>Liftbook account</h2><p>Sign in or create an account to record workouts.</p></section>'
+      +(allowed?'':'<div class="panel"><h2>Workout Plan</h2><p>Workout plans remain accessible without signing in.</p><button class="btn" data-action="openPlan">View workout plans</button></div>');
+  }else if(tab==='plan')view.innerHTML=planUI();
+  else if(!allowed)view.innerHTML='<section class="panel"><h2>Sign in to Liftbook</h2><p>Workouts, History, and Branches and Machines require your account.</p><button class="btn primary" data-action="openSignIn">Open sign-in</button></section>';
+  else view.innerHTML=tab==='workout'?viewWorkout():tab==='history'?viewHistory():viewEquipment();
   document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false');});
   if(resetScroll)window.scrollTo(0,0);
   if(window.liftbookCloud)window.liftbookCloud.renderStatus();
@@ -1259,6 +1349,9 @@ function handleClick(event){
   if(event.target.id==='modalBackdrop'){editingSession=null;editingMachineNames={};closeModal();return;}
   const button=event.target.closest('[data-action]');if(!button)return;
   const a=button.dataset.action;
+  if(a==='openPlan'){tab='plan';render(true);return;}
+  if(a==='openSignIn'){tab='settings';render(true);return;}
+  if(a==='previewRoutine'){previewRoutine=button.dataset.routine==='female'?'female':'original';render();return;}
   if(a==='day'){db.day=Number(button.dataset.day);saveDB();render(true);}
   else if(a==='addGym')addGymModal();
   else if(a==='renameGym')addGymModal(button.dataset.gymid);
@@ -1316,11 +1409,12 @@ function handleClick(event){
     if(!window.LiftbookPlan?.createPdf){toast('Workout Plan is unavailable.');return;}
     try {
       // Generate from the same EXERCISES list as Workout and History.
-      const content=window.LiftbookPlan.createPdf();
+      const provider=previewRoutine==='female'?window.LiftbookFemalePlan:window.LiftbookPlan;
+      const content=provider.createPdf();
       const url=URL.createObjectURL(new Blob([content],{type:'application/pdf'}));
       const link=document.createElement('a');
       link.href=url;
-      link.download='Liftbook_Training_Program_v28.pdf';
+      link.download=previewRoutine==='female'?'Liftbook_Female_Beginner_v7.pdf':'Liftbook_Training_Program_v28.pdf';
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -1332,7 +1426,15 @@ function handleClick(event){
   }
   else if(a==='import')$('#importFile').click();
   else if(a==='deleteSession'){if(confirm('Delete this workout permanently?')){db.sessions=db.sessions.filter(x=>x.id!==button.dataset.session);expandedHistorySessions.delete(button.dataset.session);saveExpandedHistory();saveDB();render();toast('Workout deleted.');}}
-  else if(a==='clearAll'){const answer=prompt('Type DELETE to permanently erase local workout data');if(answer==='DELETE'){db=initialDB();expandedHistorySessions.clear();saveExpandedHistory();expandedWorkoutHistory.clear();saveExpandedWorkoutHistory();saveDB();tab='workout';render(true);toast('All local records erased.');}}
+  else if(a==='clearAll'){
+    const answer=prompt('Type DELETE to erase your personal workouts and drafts. Shared gyms and machines remain.');
+    if(answer==='DELETE'){
+      db.sessions=[];db.drafts={};
+      expandedHistorySessions.clear();saveExpandedHistory();
+      expandedWorkoutHistory.clear();saveExpandedWorkoutHistory();
+      saveDB();tab='workout';render(true);toast('Personal records cleared. Shared gyms preserved.');
+    }
+  }
 }
 function handleChange(event){const target=event.target;
  if(target.id==='machineNameSuggestionsSelect'){
@@ -1422,7 +1524,10 @@ document.addEventListener('toggle',handleWorkoutHistoryToggle,true);
 document.addEventListener('change',handleChange);
 document.addEventListener('input',handleInput);
 document.addEventListener('submit',handleSubmit);
-$('#importFile').addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;try{if(file.size>20*1024*1024)throw new Error('Backup too large');const input=JSON.parse(await file.text());const valid=validateBackup(input);if(!confirm(`Replace local data with this backup containing ${valid.sessions.length} workouts?`))return;db=valid;expandedHistorySessions.clear();saveExpandedHistory();expandedWorkoutHistory.clear();saveExpandedWorkoutHistory();saveDB();tab='workout';render(true);toast('Backup imported.');}catch(err){toast(`Import failed: ${err.message}`);}finally{event.target.value='';}});
+$('#importFile').addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;try{if(file.size>20*1024*1024)throw new Error('Backup too large');const input=JSON.parse(await file.text());const valid=validateBackup(input);if(!confirm(`Replace local data with this backup containing ${valid.sessions.length} workouts?`))return;const sharedGyms=db.gyms,sharedMachines=db.equipment;
+    db=valid;db.gyms=sharedGyms;db.equipment=sharedMachines;
+    db.currentGymId=db.gyms.find(g=>g.id===valid.currentGymId)?.id||db.gyms[0]?.id;
+    expandedHistorySessions.clear();saveExpandedHistory();expandedWorkoutHistory.clear();saveExpandedWorkoutHistory();saveDB();tab='workout';render(true);toast('Backup imported.');}catch(err){toast(`Import failed: ${err.message}`);}finally{event.target.value='';}});
 window.addEventListener('storage',e=>{
   if(e.key===KEY){db=loadDB();render();}
   else if(e.key===HISTORY_OPEN_KEY){
@@ -1436,5 +1541,6 @@ window.addEventListener('storage',e=>{
     if(tab==='workout')render();
   }
 });
+window.liftbookApp={activateAccount,lockPersonalRecords,applySharedCatalog,render};
 render();
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Offline install unavailable',err)));}
