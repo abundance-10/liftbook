@@ -1124,3 +1124,67 @@ main{padding-top:7px}
   .workout-page .day-btn strong{font-size:10px}
   .workout-page .day-btn small{font-size:8px}
 }
+
+/* Controls directly below the branch selector must stay smaller. */
+#view .branch-switch{
+  height:44px;
+  min-height:44px;
+  padding:5px 10px;
+  margin:3px 0 7px;
+  border-radius:10px;
+  gap:8px;
+}
+#view .branch-switch svg{width:17px;height:17px}
+#view .branch-switch select{
+  height:32px;
+  min-height:32px;
+  font-size:13px;
+}
+#view .branch-switch .btn.small.add{
+  height:32px;
+  min-height:32px;
+  padding:4px 10px;
+  font-size:11px;
+}
+/* History counters: one line, each smaller than the branch selector. */
+#view > .tile-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px;
+  margin:0 0 10px;
+}
+#view > .tile-grid .tile{
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  height:36px;
+  min-height:36px;
+  min-width:0;
+  padding:4px 5px;
+  border-radius:9px;
+  text-align:center;
+}
+#view > .tile-grid .tile .value{
+  font-size:16px;
+  line-height:1;
+  flex:none;
+  letter-spacing:-.3px;
+}
+#view > .tile-grid .tile .unit{
+  font-size:clamp(8px,2.3vw,10px);
+  line-height:1.15;
+  min-width:0;
+}
+/* All three day buttons are equal, and shorter than the branch selector. */
+.workout-page .day-btn{
+  height:36px;
+  min-height:36px;
+  max-height:36px;
+}
+@media(max-width:390px){
+  #view > .tile-grid{gap:5px}
+  #view > .tile-grid .tile{gap:3px;padding:3px 4px}
+  #view > .tile-grid .tile .value{font-size:15px}
+  #view > .tile-grid .tile .unit{font-size:8px}
+}
