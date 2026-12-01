@@ -5,12 +5,16 @@ on:
     paths:
       - app.js
       - plan.js
+      - female-plan.js
+      - cloud-sync.js
       - tests/**
       - .github/workflows/machine-integrity.yml
   pull_request:
     paths:
       - app.js
       - plan.js
+      - female-plan.js
+      - cloud-sync.js
       - tests/**
       - .github/workflows/machine-integrity.yml
 
