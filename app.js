@@ -8,23 +8,23 @@ const EXERCISES = [
   { id:'bench', day:1, name:'Barbell Bench Press', sets:2, min:4, max:6, rir:'1–2', rest:240, kind:'Barbell' },
   { id:'leg-extension', day:1, name:'Leg Extension', sets:2, min:4, max:6, rir:'0–1', rest:120, kind:'Machine' },
   { id:'incline-db', day:1, name:'Dumbbell Incline Chest Press', sets:2, min:4, max:6, rir:'1–2', rest:180, kind:'Dumbbell' },
+  { id:'leg-curl', day:1, name:'Leg Curl', sets:2, min:4, max:6, rir:'0–1', rest:120, kind:'Machine' },
   { id:'overhead-triceps', day:1, name:'Dumbbell Overhead Triceps Extension', sets:2, min:8, max:10, rir:'0–1', rest:120, kind:'Dumbbell' },
   { id:'rope-pushdown', day:1, name:'Rope Triceps Pushdown', sets:2, min:8, max:10, rir:'0–1', rest:120, kind:'Cable' },
-  { id:'leg-curl', day:1, name:'Leg Curl', sets:2, min:4, max:6, rir:'0–1', rest:120, kind:'Machine' },
   { id:'cable-lateral', day:1, name:'Cable Low Lateral Raise', sets:2, min:6, max:8, rir:'0–1', rest:120, kind:'Cable' },
   // Day 2
   { id:'bent-row', day:2, name:'Barbell Bent-Over Row', sets:2, min:4, max:6, rir:'1–2', rest:240, kind:'Barbell' },
   { id:'hanging-raise', day:2, name:'Hanging Leg Raise', sets:2, min:12, max:15, rir:'0–1', rest:90, kind:'Bodyweight' },
   { id:'lat-pulldown', day:2, name:'Cable Lat Pulldown', sets:2, min:4, max:6, rir:'0–1', rest:180, kind:'Cable' },
-  { id:'cable-row', day:2, name:'Cable Row (to Abs)', sets:2, min:4, max:6, rir:'0–1', rest:180, kind:'Cable' },
   { id:'calf-raise', day:2, name:'Calf Raise', sets:2, min:8, max:10, rir:'0–1', rest:90, kind:'Machine' },
+  { id:'cable-row', day:2, name:'Cable Row (to Abs)', sets:2, min:4, max:6, rir:'0–1', rest:180, kind:'Cable' },
   { id:'db-curl', day:2, name:'Dumbbell Curl', sets:2, min:8, max:10, rir:'0–1', rest:120, kind:'Dumbbell' },
   { id:'hammer-curl', day:2, name:'Hammer Curl', sets:2, min:8, max:10, rir:'0–1', rest:120, kind:'Dumbbell' },
   { id:'pull-up-optional', day:2, name:'Pull-Ups (30-Rep Challenge)', sets:1, min:0, max:0, rir:'0', rest:0, kind:'Bodyweight', optional:true },
   // Day 3
   { id:'leg-press', day:3, name:'Leg Press', sets:2, min:4, max:6, rir:'0–1', rest:240, kind:'Machine' },
-  { id:'rdl', day:3, name:'Romanian Deadlift', sets:2, min:4, max:6, rir:'1–2', rest:240, kind:'Barbell' },
   { id:'ohp', day:3, name:'Barbell Overhead Press', sets:2, min:4, max:6, rir:'1–2', rest:240, kind:'Barbell' },
+  { id:'rdl', day:3, name:'Romanian Deadlift', sets:2, min:4, max:6, rir:'1–2', rest:240, kind:'Barbell' },
   { id:'leg-extension', day:3, name:'Leg Extension', sets:2, min:4, max:6, rir:'0–1', rest:120, kind:'Machine' },
   { id:'db-lateral', day:3, name:'Dumbbell Lateral Raise', sets:2, min:6, max:8, rir:'0–1', rest:120, kind:'Dumbbell' },
   { id:'leg-curl', day:3, name:'Leg Curl', sets:2, min:4, max:6, rir:'0–1', rest:120, kind:'Machine' },
@@ -173,7 +173,7 @@ function hideUnusedPlaceholderGyms(){
   return changed;
 }
 function gym(){return db.gyms.find(g=>g.id===db.currentGymId&&!g.hidden)||visibleGyms()[0]||db.gyms[0];}
-function gymSwitch(){const selection=tab==='history'?historyBranchSelection:allBranches?ALL_BRANCHES:db.currentGymId;return `<div class="branch-switch"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 9h1m6 0h1"/></svg><select id="gymSelect" aria-label="Current gym branch"><option value="${ALL_BRANCHES}" ${selection===ALL_BRANCHES?'selected':''}>All branches</option>${visibleGyms().map(g=>`<option value="${esc(g.id)}" ${selection===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select><button class="btn small add" data-action="addGym" aria-label="Add gym branch">+ Branch</button></div>`;}
+function gymSwitch(){const selection=tab==='history'?historyBranchSelection:allBranches?ALL_BRANCHES:db.currentGymId;return `<div class="branch-switch"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 9h1m6 0h1"/></svg><select id="gymSelect" aria-label="Current gym branch"><option value="${ALL_BRANCHES}" ${selection===ALL_BRANCHES?'selected':''}>All branches</option>${visibleGyms().slice().sort((a,b)=>a.name.localeCompare(b.name)).map(g=>`<option value="${esc(g.id)}" ${selection===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select><button class="btn small add" data-action="addGym" aria-label="Add gym branch">+ Branch</button></div>`;}
 function getEquipList(exId,gymId=db.currentGymId){return db.equipment.filter(x=>x.exerciseId===exId && x.gymId===gymId && !x.archived);}
 function ensureEquip(ex){let items=getEquipList(ex.id);if(!items.length){const x={id:uid(),gymId:db.currentGymId,exerciseId:ex.id,name:ex.kind==='Bodyweight'?'Bodyweight':standardNameForExercise(ex.id)||'Default machine',unit:db.settings.unit,notes:'',archived:false};db.equipment.push(x);saveDB();items=[x];}return items;}
 function lastLog(exId,equipId){let winner=null,winnerSession=null;for(const s of db.sessions){const log=s.logs.find(x=>x.exId===exId && x.equipId===equipId);if(log&&(!winnerSession||compareSessions(s,winnerSession)>0)){winner={...log,sessionDate:s.date,sessionDay:s.day,sessionCreatedAt:s.createdAt};winnerSession=s;}}return winner;}
@@ -732,14 +732,36 @@ function renderEquipmentResults() {
     && (visibleStandardNames.has(normalizeMachine(eq.name))||equipmentHasSavedWorkouts(eq.id))
     && (`${getEx(eq.exerciseId)?.name||''} ${eq.name} ${eq.notes||''} ${db.gyms.find(g=>g.id===eq.gymId)?.name||''} ${eq.archived?'archived':''}`).toLowerCase().includes(term)
   );
-  const groupKeys=[...new Set(filtered.map(eq=>allBranches?eq.gymId+'|'+eq.exerciseId:eq.exerciseId))];
+  // Consistent Day 1 to Day 3 exercise sequence for every branch.
+  // Repeated exercises share one machine group at their first occurrence.
+  const planOrder=new Map();
+  EXERCISES.forEach((ex,index)=>{if(!planOrder.has(ex.id))planOrder.set(ex.id,index);});
+  const branchNames=new Map(db.gyms.map(g=>[g.id,g.name]));
+  const sorted=filtered.slice().sort((a,b)=>{
+    const branchOrder=allBranches
+      ?(branchNames.get(a.gymId)||'').localeCompare(branchNames.get(b.gymId)||'')
+      :0;
+    if(branchOrder)return branchOrder;
+    const order=(planOrder.get(a.exerciseId)??Number.MAX_SAFE_INTEGER)
+      -(planOrder.get(b.exerciseId)??Number.MAX_SAFE_INTEGER);
+    if(order)return order;
+    const standardA=visibleStandardNames.has(normalizeMachine(a.name));
+    const standardB=visibleStandardNames.has(normalizeMachine(b.name));
+    if(standardA!==standardB)return standardA?-1:1;
+    return a.name.localeCompare(b.name)||a.id.localeCompare(b.id);
+  });
+  const groupKeys=[...new Set(sorted.map(eq=>allBranches?eq.gymId+'|'+eq.exerciseId:eq.exerciseId))];
   if(!groupKeys.length)return '<div class="empty"><strong>No matching equipment</strong>Try another search, or add equipment under a branch.</div>';
+  let previousBranch=null;
   return groupKeys.map(group=>{
-    const first=filtered.find(eq=>(allBranches?eq.gymId+'|'+eq.exerciseId:eq.exerciseId)===group);
-    const groupEquipment=filtered.filter(eq=>(allBranches?eq.gymId+'|'+eq.exerciseId:eq.exerciseId)===group);
-    const branch=db.gyms.find(g=>g.id===first.gymId)?.name||'Unknown branch';
-    const heading=allBranches?branch+' · '+(getEx(first.exerciseId)?.name||first.exerciseId):(getEx(first.exerciseId)?.name||first.exerciseId);
-    return `<div class="panel"><h3>${esc(heading)}</h3>${groupEquipment.map(eq=>{
+    const first=sorted.find(eq=>(allBranches?eq.gymId+'|'+eq.exerciseId:eq.exerciseId)===group);
+    const groupEquipment=sorted.filter(eq=>(allBranches?eq.gymId+'|'+eq.exerciseId:eq.exerciseId)===group);
+    const branch=branchNames.get(first.gymId)||'Unknown branch';
+    const heading=getEx(first.exerciseId)?.name||first.exerciseId;
+    const branchHeading=allBranches&&previousBranch!==first.gymId
+      ?'<div class="section-bar machines-branch-heading"><h2>'+esc(branch)+'</h2></div>':'';
+    previousBranch=first.gymId;
+    return `${branchHeading}<div class="panel"><h3>${esc(heading)}</h3>${groupEquipment.map(eq=>{
       const last=lastLog(eq.exerciseId,eq.id);
       const details=last?last.sets.filter(set=>set.reps).map(set=>`${displayWeight(set.weightKg,eq)} × ${set.reps}`).join(', '):'No logs yet';
       return `<div class="eq-item"><div class="row between"><div class="grow"><strong>${esc(eq.name)}</strong> ${eq.archived?'<span class="equipment-archived-label">Archived</span>':''}<div class="description">${eq.notes?esc(eq.notes):'No machine settings saved'}</div><div class="tiny muted">Last: ${esc(details)}</div></div><div class="equipment-list-actions"><button type="button" class="btn small" data-action="editMachine" data-eqid="${esc(eq.id)}">Edit</button><button type="button" class="btn small" data-action="archiveMachine" data-eqid="${esc(eq.id)}">${eq.archived?'Restore':'Archive'}</button><button type="button" class="btn small danger" data-action="deleteMachine" data-eqid="${esc(eq.id)}">Delete</button></div></div></div>`;
@@ -748,12 +770,12 @@ function renderEquipmentResults() {
 }
 function viewEquipment(){
   return `${gymSwitch()}
-   <div class="panel"><h2>Gym branches</h2>${visibleGyms().map(g=>`<div class="settings-row"><div><strong>${esc(g.name)}</strong><small>${db.sessions.filter(s=>s.gymId===g.id).length} saved workouts</small></div><button class="btn small" data-action="renameGym" data-gymid="${esc(g.id)}">Rename</button></div>`).join('')}<div class="card-actions"><button class="btn" data-action="addGym">+ Add branch</button></div></div>
+   <div class="panel"><h2>Gym branches</h2>${visibleGyms().slice().sort((a,b)=>a.name.localeCompare(b.name)).map(g=>`<div class="settings-row"><div><strong>${esc(g.name)}</strong><small>${db.sessions.filter(s=>s.gymId===g.id).length} saved workouts</small></div><button class="btn small" data-action="renameGym" data-gymid="${esc(g.id)}">Rename</button></div>`).join('')}<div class="card-actions"><button class="btn" data-action="addGym">+ Add branch</button></div></div>
    <div class="section-bar"><h2>${allBranches?'Machines across all branches':'Machines at '+esc(gym().name)}</h2>${allBranches?'':`<button class="btn small primary" data-action="addMachine">+ Add equipment</button>`}</div>
    <input class="text-input" id="machineSearch" type="search" autocomplete="off" aria-label="Search exercises or machines" placeholder="Search exercise or machine" value="${esc(machineSearch)}">
    ${allBranches?'<p class="all-branch-notice">Select a specific branch to add equipment.</p>':''}
    <div id="equipmentResults">${renderEquipmentResults()}</div>
-   <p class="note">Named machines appear here after their first saved workout. Standard equipment stays visible. Unsaved machine names remain selectable in Record Workout.</p>`;
+   <p class="note">Branches are alphabetical. Exercises follow the same Day 1 to Day 3 plan sequence across all gyms. Named machines appear after their first saved workout.</p>`;
 }
 function viewSettings(){
   const hiddenBranches=db.gyms.filter(g=>g.hidden);
