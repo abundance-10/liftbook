@@ -1312,6 +1312,24 @@ function handleClick(event){
   else if(a==='clearDraft'){if(allBranches)return;if(confirm('Clear entered reps and weights for this day?')){delete db.drafts[draftKey()];saveDB();render();toast('Draft cleared.');}}
   else if(a==='saveSession')saveSession();
   else if(a==='export')exportData();
+  else if(a==='downloadPlanPdf'){
+    if(!window.LiftbookPlan?.createPdf){toast('Workout Plan is unavailable.');return;}
+    try {
+      // Generate from the same EXERCISES list as Workout and History.
+      const content=window.LiftbookPlan.createPdf();
+      const url=URL.createObjectURL(new Blob([content],{type:'application/pdf'}));
+      const link=document.createElement('a');
+      link.href=url;
+      link.download='Liftbook_Training_Program_v28.pdf';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),15000);
+    } catch(error) {
+      console.error('Workout Plan PDF export failed',error);
+      toast('Could not generate the Workout Plan PDF.');
+    }
+  }
   else if(a==='import')$('#importFile').click();
   else if(a==='deleteSession'){if(confirm('Delete this workout permanently?')){db.sessions=db.sessions.filter(x=>x.id!==button.dataset.session);expandedHistorySessions.delete(button.dataset.session);saveExpandedHistory();saveDB();render();toast('Workout deleted.');}}
   else if(a==='clearAll'){const answer=prompt('Type DELETE to permanently erase local workout data');if(answer==='DELETE'){db=initialDB();expandedHistorySessions.clear();saveExpandedHistory();expandedWorkoutHistory.clear();saveExpandedWorkoutHistory();saveDB();tab='workout';render(true);toast('All local records erased.');}}
