@@ -635,7 +635,7 @@
     if(action==='logout'){
       if(!confirm('Sign out of cloud sync? Local workouts will remain on this device.'))return;
       const token=auth&&auth.access_token;
-      // Sign out locally even when offline; do not erase personal records.
+      // Account-specific records remain stored but are inaccessible while signed out.
       storeAuth(null);sessionNotice='';sessionEmailHint='';lastError='';lastSuccess='';accountChecking=false;tab='settings';render();
       if(token)fetch(API+'/auth/v1/logout',{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+token}}).catch(()=>{});
     }
@@ -678,5 +678,8 @@
         render();
       }
     })();
-  }else renderStatus();
+  }else{
+    tab='settings';
+    render(true);
+  }
 })();
