@@ -924,6 +924,10 @@ function clearEquipmentDrafts(eqId){
 function manageMachineProfile(eqId,action,returnToHistory=false){
   const equipment=db.equipment.find(eq=>eq.id===eqId);
   if(!equipment||!['archive','delete'].includes(action))return false;
+  if(action==='delete'&&window.liftbookCloud?.isSharedWorkspace?.()){
+    toast('Shared equipment cannot be deleted. Archive it instead.');
+    return false;
+  }
   if(action==='delete'&&equipmentHasSavedWorkouts(eqId)){
     toast('This machine has saved workouts. Archive it instead.');
     return false;
