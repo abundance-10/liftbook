@@ -911,3 +911,73 @@ input::placeholder,textarea::placeholder{color:#8b9bb3}
 .workout-page .weight-comparison-result{font-size:10px;font-weight:750;line-height:1.35}
 .workout-page .weight-comparison-note{font-size:10px;line-height:1.35;margin:5px 2px 0;color:#b1c6dc}
 @media(max-width:550px){.workout-page .weight-comparison-grid{grid-template-columns:1fr}.workout-page .weight-comparison-card{gap:3px}.workout-page .weight-comparison-value{font-size:18px}}
+
+/* Compact page headers, without losing the page description. */
+main{padding-top:12px}
+.hero{margin:1px 0 10px}
+.hero>div{display:flex;align-items:baseline;gap:5px 12px;flex-wrap:wrap;min-width:0}
+.hero .kicker{display:none}
+.hero h1,.workout-page .hero h1{font-size:19px;line-height:1.2;letter-spacing:-.45px;margin:0}
+.hero .subtitle,.workout-page .subtitle{font-size:11px;line-height:1.35;margin:0}
+.branch-switch,.workout-page .branch-switch{margin:6px 0 9px;padding:7px 10px}
+.section-bar{margin-top:13px}
+.section-bar h2{font-size:15px}
+/* Compact recording controls preserve all choices and inputs. */
+.workout-page .day-picker{margin:6px 0;gap:5px}
+.workout-page .day-btn{min-height:39px;padding:6px 9px;display:flex;align-items:center;justify-content:space-between;gap:4px}
+.workout-page .day-btn small{margin:0;white-space:nowrap}
+.workout-page .session-overview{margin:4px 0 5px}
+.workout-page .workout-tools{display:grid;grid-template-columns:minmax(135px,.72fr) minmax(0,1.28fr);gap:7px;align-items:end;margin:6px 0}
+.workout-page .workout-date-inline{display:flex;align-items:center;gap:5px;min-width:0;font-size:10px;color:var(--muted);font-weight:700}
+.workout-page .workout-date-inline input[type="date"]{min-width:0;width:100%;min-height:36px;padding:5px 6px;font-size:12px}
+.workout-page .workout-tools #workoutSearch{width:100%;min-width:0;margin:0;min-height:36px}
+.workout-page .exercise-card{margin:6px 0;padding:9px 10px}
+.workout-page .ex-title-row>.grow{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+.workout-page .exercise-title{margin:0}
+.workout-page .ex-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px;margin:6px 0 3px}
+.workout-page .ex-fields>div:first-child{min-width:0}
+.workout-page .workout-machine-actions{display:flex;flex-wrap:nowrap;gap:4px;justify-content:flex-end}
+.workout-page .workout-machine-actions .btn{min-height:32px;padding:5px 7px;white-space:nowrap}
+.workout-page .machine-caption{margin:3px 0 5px}
+.workout-page .ex-footer{margin-top:4px}
+.workout-page .weight-benchmark{margin:5px 0;padding:0}
+.workout-page .weight-comparison-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.workout-page .weight-comparison-card{gap:3px;padding:7px;min-width:0}
+.workout-page .weight-comparison-title{font-size:11px;line-height:1.2;flex-wrap:wrap}
+.workout-page .weight-comparison-main{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline}
+.workout-page .weight-comparison-value{font-size:16px;white-space:nowrap}
+.workout-page .weight-comparison-date{font-size:9px}
+.workout-page .weight-comparison-reference{font-size:10px;line-height:1.3;overflow-wrap:break-word}
+.workout-page .weight-comparison-result{font-size:10px;line-height:1.3}
+.workout-page .weight-comparison-note{display:none}
+/* Prevent machine details being squeezed beside actions on phones. */
+.eq-item>.row.between{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px}
+.eq-item>.row.between>.grow{flex:1 1 230px;min-width:0;max-width:100%;overflow-wrap:break-word}
+.eq-item>.row.between>.grow strong,.eq-item>.row.between>.grow .description,
+.eq-item>.row.between>.grow .tiny{overflow-wrap:break-word;word-break:normal;white-space:normal}
+.eq-item .equipment-list-actions{min-width:0;flex:0 1 auto}
+@media(max-width:550px){
+  main{padding:11px 12px calc(101px + env(safe-area-inset-bottom))}
+  .hero{margin:1px 0 8px}
+  .hero h1,.workout-page .hero h1{font-size:18px}
+  .hero .subtitle{flex:1 1 100%;font-size:10px;line-height:1.2}
+  .workout-page .weight-comparison-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .workout-page .weight-comparison-card{padding:6px;gap:3px}
+  .workout-page .weight-comparison-title{font-size:10px}
+  .workout-page .weight-comparison-value{font-size:15px}
+  .workout-page .weight-live-label,.workout-page .weight-saved-label{font-size:7px}
+  .workout-page .workout-tools{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
+  .workout-page .workout-date-inline span{display:none}
+  .workout-page .ex-fields{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .workout-page .workout-machine-actions{flex-wrap:nowrap}
+  .workout-page .workout-machine-actions .btn{padding:5px 6px}
+  .eq-item>.row.between{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+  .eq-item>.row.between>.grow{width:100%;min-width:0}
+  .eq-item .equipment-list-actions{width:100%;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+  .eq-item .equipment-list-actions .btn{width:100%;min-width:0;padding:7px 4px}
+}
+/* Compact the in-app plan header. The PDF remains unchanged. */
+.lp-page .lp-doc-header{padding-top:10px;padding-bottom:9px}
+.lp-page .lp-doc-header h1{font-size:20px;line-height:1.15;margin:3px 0}
+.lp-page .lp-doc-header .lp-doc-kicker{font-size:9px}
+.lp-page .lp-actions{margin-bottom:8px}
