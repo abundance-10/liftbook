@@ -132,3 +132,39 @@ test('Only workspace members can access private tabs',()=>{
  assert.match(cloud,/storeAuth\(null\)/);
  assert.match(cloud,/tab='settings';[\s\S]*?render\(true\)/);
 });
+
+
+test('Offline access needs a saved authenticated account and workspace',()=>{
+ const source=between(cloud,'  function resumeOfflineAccount(){','  function hasFocusedEditor() {');
+ function run(auth,cache){
+   const entries=new Map(Object.entries(cache));
+   const localStorage={getItem:key=>entries.get(key)||null};
+   const db={gyms:[{id:'shared',name:'YOLO'}]};
+   let activations=0,renders=0;
+   const window={liftbookApp:{activateAccount:()=>{activations++;}}};
+   const factory=new Function('auth','localStorage','window','db','render',
+     'const MEMBERSHIP_CACHE_PREFIX="liftbook.workspace.member.v1.";\n'
+       +'let sharedWorkspace=null,sharedRole=null,ownerInviteCode="",accessReady=false,accountChecking=true;\n'
+       +source+'\nreturn {run:resumeOfflineAccount,state:()=>({sharedWorkspace,accessReady,activations:unused})};');
+   // Tests use the real function body with independent state.
+   const runtime=new Function('auth','localStorage','window','db','render',
+     'const MEMBERSHIP_CACHE_PREFIX="liftbook.workspace.member.v1.";\n'
+      +'let sharedWorkspace=null,sharedRole=null,ownerInviteCode="",accessReady=false,accountChecking=true;\n'
+      +source+'\nreturn {resumeOfflineAccount,state:()=>({sharedWorkspace,accessReady})};'
+   )(auth,localStorage,window,db,()=>{renders++;});
+   return {allowed:runtime.resumeOfflineAccount(),...runtime.state(),activations,renders};
+ }
+ const accountId='member';
+ const data={
+   ['liftbook.workspace.member.v1.'+accountId]:JSON.stringify({workspace_id:'workspace',role:'member'}),
+   ['liftbook.account.v2.'+accountId]:JSON.stringify({sessions:[],gyms:[{id:'shared'}]})
+ };
+ assert.equal(run(null,data).allowed,false);
+ assert.equal(run({user:{id:accountId}},{}).allowed,false);
+ const accepted=run({user:{id:accountId}},data);
+ assert.equal(accepted.allowed,true);
+ assert.equal(accepted.accessReady,true);
+ assert.equal(accepted.sharedWorkspace,'workspace');
+ assert.equal(accepted.activations,1);
+ assert.equal(accepted.renders,1);
+});
