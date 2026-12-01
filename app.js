@@ -637,7 +637,7 @@ function viewWorkout(){
   const dayExercises=EXERCISES.filter(ex=>ex.day===db.day);
   const total=dayExercises.filter(x=>!x.optional).reduce((sum,x)=>sum+x.sets,0);
   const completed=allBranches?0:completedInDraft();
-  return `<div class="workout-page"><div class="hero"><div><span class="kicker">Workout log</span><h1>Record workout</h1><p class="subtitle">Machine history by gym</p></div></div>
+  return `<div class="workout-page">
   ${gymSwitch()}
   <div class="day-picker">${DAYS.map(d=>{const c=EXERCISES.filter(x=>x.day===d&&!x.optional).reduce((sum,x)=>sum+x.sets,0);return `<button class="day-btn ${db.day===d?'selected':''}" data-action="day" data-day="${d}"><strong>Day ${d}</strong><small>${c} sets</small></button>`;}).join('')}</div>
   <div class="session-overview" aria-label="Current session overview"><strong>Day ${db.day}</strong><span class="session-date" title="Workout date">${prettyDate(workoutDate)}</span><span class="session-exercises">${dayExercises.filter(x=>!x.optional).length} exercises</span><span class="summary-chip" id="completeChip">${allBranches?'View only':`${completed} / ${total} ready`}</span><span class="cloud-inline" id="cloudStatusInline">Sync status</span></div>
@@ -662,7 +662,7 @@ function orderedSessionLogs(session){
 function viewHistory(){
  const filtered=db.sessions.filter(s=>historyBranchSelection===ALL_BRANCHES || s.gymId===historyBranchSelection).slice().sort((a,b)=>compareSessions(b,a));
  const totalSets=filtered.reduce((n,s)=>n+s.logs.reduce((m,l)=>m+l.sets.length,0),0);
- return `<div class="hero"><div><span class="kicker">Training history</span><h1>Your progress.</h1><p class="subtitle">Previous loads across gyms</p></div></div>${gymSwitch()}
+ return `${gymSwitch()}
  <div class="tile-grid"><div class="tile"><div class="value">${filtered.length}</div><div class="unit">Workouts</div></div><div class="tile"><div class="value">${totalSets}</div><div class="unit">Sets logged</div></div><div class="tile"><div class="value">${new Set(filtered.map(s=>s.date)).size}</div><div class="unit">Training days</div></div></div>
  <div class="section-bar"><h2>Saved workouts</h2></div>
  ${filtered.length?filtered.map(s=>{const expanded=expandedHistorySessions.has(s.id);return `<article class="history-item" data-history-card="${esc(s.id)}"><div class="history-item-header"><div class="history-item-meta"><button type="button" class="history-title-toggle" data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="history-detail-${esc(s.id)}"><strong>${historyBranchSelection===ALL_BRANCHES?esc(db.gyms.find(g=>g.id===s.gymId)?.name||'Unknown branch')+' · ':''}Day ${s.day} · ${prettyDate(s.date)}</strong><span class="muted tiny">${s.logs.length} exercises · ${s.logs.reduce((n,x)=>n+x.sets.length,0)} sets</span>${historyTrendSummary(s)}</button></div><div class="history-card-actions"><button type="button" class="btn small" data-history-view-button data-action="viewSession" data-session="${esc(s.id)}" aria-expanded="${expanded}" aria-controls="history-detail-${esc(s.id)}">${expanded?'Hide':'View'}</button><button type="button" class="btn small primary" data-action="editSession" data-session="${esc(s.id)}">Edit</button><button type="button" class="btn small danger" data-action="deleteSession" data-session="${esc(s.id)}">Delete</button></div></div><div class="history-detail" id="history-detail-${esc(s.id)}" ${expanded?'':'hidden'}>${orderedSessionLogs(s).map(log=>{const ex=getEx(log.exId);const machine=db.equipment.find(m=>m.id===log.equipId);return `<div class="history-ex"><strong>${esc(ex?.name||log.exId)}</strong>${historyProgressBadge(s,log,machine)}<div>${esc(machine?.name||'Equipment')} · ${log.sets.map((set,i)=>`Set ${i+1}: ${displayWeight(set.weightKg,machine)} × ${set.reps}${set.rir!=null && set.rir!==''?` · ${esc(set.rir)} RIR`:''}`).join(' | ')}</div></div>`;}).join('')}</div></article>`;}).join(''):'<div class="empty"><strong>No workouts here yet</strong>Save a workout to start tracking this branch.</div>'}
@@ -690,7 +690,7 @@ function renderEquipmentResults() {
   }).join('');
 }
 function viewEquipment(){
-  return `<div class="hero"><div><span class="kicker">Equipment profiles</span><h1>Branches & machines</h1><p class="subtitle">Equipment by gym</p></div></div>${gymSwitch()}
+  return `${gymSwitch()}
    <div class="panel"><h2>Gym branches</h2>${db.gyms.map(g=>`<div class="settings-row"><div><strong>${esc(g.name)}</strong><small>${db.sessions.filter(s=>s.gymId===g.id).length} saved workouts</small></div><button class="btn small" data-action="renameGym" data-gymid="${esc(g.id)}">Rename</button></div>`).join('')}<div class="card-actions"><button class="btn" data-action="addGym">+ Add branch</button></div></div>
    <div class="section-bar"><h2>${allBranches?'Machines across all branches':'Machines at '+esc(gym().name)}</h2>${allBranches?'':`<button class="btn small primary" data-action="addMachine">+ Add equipment</button>`}</div>
    <input class="text-input" id="machineSearch" type="search" autocomplete="off" aria-label="Search exercises or machines" placeholder="Search exercise or machine" value="${esc(machineSearch)}">
@@ -699,7 +699,7 @@ function viewEquipment(){
    <p class="note">Named machines are shared across branches. Archived profiles remain listed here but are hidden from workout selections. Only unused profiles can be deleted.</p>`;
 }
 function viewSettings(){
-  return `<div class="hero"><div><span class="kicker">Preferences & backup</span><h1>Keep control.</h1><p class="subtitle">Sync and local backups</p></div></div>
+  return `
     <section class="panel sync-panel" id="cloudPanel"><h2>Cloud Sync</h2><p>Loading account controls...</p></section>
     <div class="panel"><h2>Units</h2><div class="settings-row"><div><strong>Default unit for new equipment</strong><small>Each machine has its own kg/lb unit.</small></div><select id="unitSelect" class="inline-select"><option value="kg" ${db.settings.unit==='kg'?'selected':''}>kg</option><option value="lb" ${db.settings.unit==='lb'?'selected':''}>lb</option></select></div><p>Set the weight unit for each machine. Barbell weights may vary by gym.</p></div>
     <div class="panel"><h2>Backup & restore</h2><p>Save your records outside Safari. Restore them anytime.</p><div class="card-actions"><button class="btn primary" data-action="export">Export backup</button><button class="btn" data-action="import">Import backup</button></div><div class="warning">iPhone browser storage can be cleared. Export backups regularly. Sign in under Cloud Sync to synchronize devices.</div></div>
