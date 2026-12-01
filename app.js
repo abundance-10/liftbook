@@ -872,7 +872,16 @@ function viewSettings(){
     <div class="panel"><h2>Units</h2><div class="settings-row"><div><strong>Default unit for new equipment</strong><small>Each machine has its own kg/lb unit.</small></div><select id="unitSelect" class="inline-select"><option value="kg" ${db.settings.unit==='kg'?'selected':''}>kg</option><option value="lb" ${db.settings.unit==='lb'?'selected':''}>lb</option></select></div><p>Set the weight unit for each machine. Barbell weights may vary by gym.</p></div>
     <div class="panel"><h2>Backup & restore</h2><p>Save your records outside Safari. Restore them anytime.</p><div class="card-actions"><button class="btn primary" data-action="export">Export backup</button><button class="btn" data-action="import">Import backup</button></div><div class="warning">iPhone browser storage can be cleared. Export backups regularly. Sign in under Cloud Sync to synchronize devices.</div></div>
     <div class="panel"><h2>About your plan</h2><div class="stat-row"><span>Working sets per week</span><span class="value">${getSetCount()} + 1 optional</span></div><div class="stat-row"><span>Workout days</span><span class="value">3</span></div><div class="stat-row"><span>Routine source</span><span class="value">${activeRoutine==='female'?'Female Beginner v7':'Your v28 PDF'}</span></div><p>Personal weights and session history are private. Branches and machines belong to your shared workspace.</p><button class="btn small" data-action="help">Install on iPhone</button></div>
-    <div class="panel"><h2>Danger zone</h2><p>Delete all branches, machines, and history from this device.</p><button class="btn danger" data-action="clearAll">Erase all data</button></div>`;
+    <div class="panel shared-activity-panel" id="sharedActivityPanel">
+      <div class="row between shared-activity-header">
+        <h2>Shared changes</h2>
+        <button type="button" class="btn small" data-cloud="refreshActivity">Refresh</button>
+      </div>
+      <p class="note">Branch and equipment changes by shared members. New changes are recorded from now onward. Personal workout weights stay private.</p>
+      <div id="sharedActivityList" role="status" aria-live="polite"><p class="muted tiny">Loading recent changes...</p></div>
+      <div class="card-actions"><button type="button" class="btn small" id="sharedActivityOlder" data-cloud="olderActivity" hidden>Show older changes</button></div>
+    </div>
+    <div class="panel"><h2>Danger zone</h2><p>Erase this account's local workouts and drafts. Shared gyms and machines remain unchanged.</p><button class="btn danger" data-action="clearAll">Erase personal data</button></div>`;
 }
 
 function render(resetScroll=false){
