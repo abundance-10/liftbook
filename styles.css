@@ -1033,3 +1033,94 @@ main{padding-top:12px}
 .lp-page .lp-doc-header{flex-flow:row nowrap;overflow:hidden}
 .lp-page .lp-doc-header h1{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:550px){.lp-page .lp-doc-header .lp-doc-kicker{display:none}}
+
+/* The tab bar replaces redundant hero titles throughout the app. */
+main{padding-top:7px}
+#view>.hero{display:none}
+/* Workout Plan remains readable without decorative document headers. */
+.lp-page .lp-doc-header{display:none}
+.lp-page .lp-sheet-content{padding-top:10px}
+.lp-page .lp-sheet{margin-bottom:13px}
+/* Exactly the same branch control across Record, History and Machines. */
+#view .branch-switch{
+  box-sizing:border-box;
+  width:100%;
+  min-height:34px;
+  height:34px;
+  margin:2px 0 6px;
+  padding:3px 7px;
+  display:flex;
+  gap:6px;
+  align-items:center;
+  border-radius:9px;
+}
+#view .branch-switch svg{width:15px;height:15px;flex:none}
+#view .branch-switch select{
+  height:27px;
+  min-height:27px;
+  min-width:0;
+  flex:1;
+  padding:0 2px;
+  font-size:12px;
+  font-weight:750;
+}
+#view .branch-switch .btn.small.add{
+  height:26px;
+  min-height:26px;
+  padding:3px 8px;
+  border-radius:7px;
+  font-size:10px;
+  flex:none;
+}
+/* Three equally sized Day 1, Day 2 and Day 3 buttons. */
+.workout-page .day-picker{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  margin:4px 0 6px;
+  gap:6px;
+}
+.workout-page .day-btn{
+  width:100%;
+  height:34px;
+  min-height:34px;
+  padding:4px 8px;
+  border-radius:9px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:4px;
+  line-height:1.1;
+}
+.workout-page .day-btn strong{font-size:11px;white-space:nowrap}
+.workout-page .day-btn small{
+  display:block;
+  margin:0;
+  font-size:9px;
+  white-space:nowrap;
+}
+/* Uniform navigation buttons, including the longer renamed third tab. */
+.tabbar{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabbar .tab{
+  width:100%;
+  height:64px;
+  min-height:64px;
+  padding:5px 1px;
+  gap:4px;
+}
+.tabbar .tab span{
+  max-width:100%;
+  overflow-wrap:normal;
+  line-height:1.1;
+}
+.tabbar .tab[data-tab="equipment"] span{
+  font-size:9px;
+  letter-spacing:-.25px;
+  max-width:100%;
+}
+@media(max-width:390px){
+  main{padding-top:6px}
+  .tabbar .tab[data-tab="equipment"] span{font-size:8px;letter-spacing:-.25px}
+  .workout-page .day-btn{padding:4px 6px}
+  .workout-page .day-btn strong{font-size:10px}
+  .workout-page .day-btn small{font-size:8px}
+}
