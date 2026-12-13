@@ -266,6 +266,9 @@
       remote[compound(r.record_type,r.record_id)]=r.payload;
     const local=readLocalCatalog();
     const previous=readSharedShadow();
+    // First-time members must load the canonical catalog, not upload
+    // automatically generated local placeholder machines.
+    const catalogInitialized=localStorage.getItem(sharedShadowKey())!==null;
     const merged={...remote},writes=[];
     for(const key of new Set([...Object.keys(remote),...Object.keys(local),...Object.keys(previous)])){
       const base=previous[key];
@@ -277,13 +280,27 @@
         const payload=localExists?local[key]:TOMBSTONE;
         if(!remoteExists||digest(remote[key])!==digest(payload))writes.push({type,id,payload});
         merged[key]=payload;
-      }else if(!remoteExists&&localExists&&sharedRole==='owner'&&base===undefined){
+      }else if(!remoteExists&&localExists&&base===undefined
+        &&(catalogInitialized||sharedRole==='owner')){
+        // Once a catalog has been loaded, all members can create equipment
+        // and branches. Owners also preserve pre-migration local additions.
         merged[key]=local[key];writes.push({type,id,payload:local[key]});
       }else if(!remoteExists)delete merged[key];
     }
     if(writes.length)await sendCatalog(writes);
     if(!auth||auth.user.id!==currentId)return;
-    const records=Object.entries(merged).map(([key,payload])=>({
+    // A user might add or edit equipment while the upload is in flight.
+    // Show those unsent edits locally, but keep the cloud shadow unchanged.
+    // The next sync then uploads them instead of silently losing them.
+    const displayed={...merged};
+    const latest=readLocalCatalog();
+    for(const key of new Set([...Object.keys(local),...Object.keys(latest)])){
+      const wasPresent=Object.hasOwn(local,key),isPresent=Object.hasOwn(latest,key);
+      if(wasPresent===isPresent&&(!wasPresent||digest(local[key])===digest(latest[key])))continue;
+      if(isPresent)displayed[key]=latest[key];
+      else delete displayed[key];
+    }
+    const records=Object.entries(displayed).map(([key,payload])=>({
       record_type:parseCompound(key).type,record_id:parseCompound(key).id,payload
     }));
     window.liftbookApp.applySharedCatalog(records);
