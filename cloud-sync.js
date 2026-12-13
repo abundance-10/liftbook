@@ -330,7 +330,7 @@
     accessReady=false;
     window.liftbookApp.activateAccount(userId,sharedRole==='owner');
     if(!sharedWorkspace){
-      localStorage.removeItem(MEMBERSHIP_CACHE_PREFIX+accountId);
+      localStorage.removeItem(MEMBERSHIP_CACHE_PREFIX+userId);
       accountChecking=false;tab='settings';render();return;
     }
     if(sharedRole==='owner'){
@@ -341,7 +341,7 @@
     await syncSharedCatalog();
     if(!auth||auth.user.id!==userId)return;
     accessReady=true;
-    localStorage.setItem(MEMBERSHIP_CACHE_PREFIX+accountId,JSON.stringify({
+    localStorage.setItem(MEMBERSHIP_CACHE_PREFIX+userId,JSON.stringify({
       workspace_id:sharedWorkspace,role:sharedRole
     }));
     accountChecking=false;
