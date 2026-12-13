@@ -24,7 +24,7 @@ test('Each account plan has its own 3-day training routine',()=>{
  assert.deepEqual(sets(FEMALE_EXERCISES),[14,12,14]);
  assert.equal(FEMALE_EXERCISES.filter(x=>x.optional).length,1);
  assert.equal(FEMALE_EXERCISES.find(x=>x.id==='hip-thrust').day,1);
- assert.equal(FEMALE_EXERCISES.find(x=>x.id==='squat-variation').day,1);
+ assert.equal(FEMALE_EXERCISES.find(x=>x.id==='goblet-squat-bench').day,1);
  assert.equal(FEMALE_EXERCISES.find(x=>x.id==='leg-curl').day,3);
 });
 test('Male and female previews and PDF exports use distinct source arrays',()=>{
@@ -167,4 +167,36 @@ test('Offline access needs a saved authenticated account and workspace',()=>{
  assert.equal(accepted.sharedWorkspace,'workspace');
  assert.equal(accepted.activations,1);
  assert.equal(accepted.renders,1);
+});
+
+test('Female v8 uses the approved order, 6–8 reps and three RIR',()=>{
+ const ids=[
+  ['machine-chest','hip-thrust','incline-db','goblet-squat-bench','overhead-triceps','pallof-press','rope-pushdown'],
+  ['wide-grip-cable-row','calf-raise','lat-pulldown','cable-row','db-curl','assisted-pull-up','hammer-curl'],
+  ['leg-press','db-shoulder-press','rdl','db-lateral','leg-extension','reverse-pec','leg-curl']
+ ];
+ assert.deepEqual([1,2,3].map(day=>FEMALE_EXERCISES.filter(x=>x.day===day).map(x=>x.id)),ids);
+ assert.ok(FEMALE_EXERCISES.every(ex=>ex.min===6&&ex.max===8&&ex.rir==='3'&&ex.sets===(ex.optional?1:2)));
+ assert.ok(FEMALE_EXERCISES.every(ex=>!/\b(?:DB|Classic|Seated)\b/i.test(ex.name)));
+ const pallof=FEMALE_EXERCISES.find(ex=>ex.id==='pallof-press');
+ assert.equal(pallof.perSide,true);
+ assert.equal(pallof.rest,90);
+ const assist=FEMALE_EXERCISES.find(ex=>ex.id==='assisted-pull-up');
+ assert.equal(assist.optional,true);
+ assert.equal(assist.assisted,true);
+ assert.equal(assist.kind,'Machine');
+ assert.ok(ORIGINAL_EXERCISES.some(ex=>ex.id==='ohp'&&ex.kind==='Barbell'));
+ assert.ok(!FEMALE_EXERCISES.some(ex=>['ohp','cable-lateral','bent-row','pull-up-optional','squat-variation'].includes(ex.id)));
+ const scope=between(app,'const ORIGINAL_EXERCISES = [','const $ =');
+ const lookup=between(app,'const getEx =','function initialDB(){');
+ const find=new Function(scope+lookup+'chooseRoutine("female");return getEx;')();
+ assert.equal(find('squat-variation').name,'Any Squat Variation');
+ assert.equal(find('ohp').name,'Barbell Overhead Press');
+ assert.equal(find('cable-lateral').name,'Cable Low Lateral Raise');
+ assert.equal(find('db-shoulder-press').name,'Dumbbell Shoulder Press');
+ const w={};new Function('window','FEMALE_EXERCISES','DAYS','esc',female)(w,FEMALE_EXERCISES,[1,2,3],String);
+ assert.equal(w.LiftbookFemalePlan.version,'female-v8');
+ assert.match(w.LiftbookFemalePlan.render(),/2 sets x 6-8 reps per side/);
+ assert.match(w.LiftbookFemalePlan.render(),/1 optional set x 6-8 reps/);
+ assert.ok(!w.LiftbookFemalePlan.createPdf().includes('(44 sets)'));
 });

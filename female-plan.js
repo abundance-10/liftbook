@@ -1,48 +1,48 @@
-/* Female Beginner v7 plan, transcribed from uploaded PDF. */
+/* Female Beginner v8: revised exercise selection, sequence and progression. */
 (function () {
   'use strict';
-  const VERSION='female-v7';
+  const VERSION='female-v8';
   const PROFILE=[
     ['Profile','30yo Female'],
     ['Height & Weight','151 cm / 42.7 kg'],
     ['Current Body Fat','23.2% / Maintain']
   ];
   const RULES=[
-    ['Progressive Overload','Increase weight once the first set reaches the upper rep limit.'],
+    ['Progressive Overload',['Increase weight after both sets reach 8 reps at 3 RIR.','Keep technique controlled. Use the smallest weight increase.','Use back support for shoulder presses. Keep hinges light.']],
     ['Nutritional Support',['75-90 g protein daily.','Start near maintenance calories.','Review progress every 2-3 weeks.']]
   ];
   const PRIMARY=[
-    ['Front delts','2 + shared','2 overhead-press sets; chest pressing assists'],
-    ['Side delts','4 focused','2 DB raises + 2 cable raises; OHP assists'],
+    ['Front delts','2 + shared','2 dumbbell shoulder press sets; chest pressing assists'],
+    ['Side delts','2 focused','2 dumbbell lateral raise sets; shoulder press assists'],
     ['Rear delts','2 + rows','2 reverse pec deck sets; rows assist'],
-    ['TOTAL CHEST','4 total','2 machine presses + 2 DB incline presses'],
+    ['TOTAL CHEST','4 total','2 machine presses + 2 dumbbell incline presses'],
     ['Upper chest','2 focus','2 dumbbell incline presses; included in total chest'],
     ['Middle / lower chest','2 variable','2 machine presses; setup affects emphasis'],
-    ['Lats / outer back','2 + 4 shared','2 pulldowns + 4 rowing sets'],
-    ['Mid-back / rhomboids','4 rows','2 bent-over rows + 2 cable rows'],
-    ['LOWER BACK / spinal erectors','4 brace','2 RDL + 2 bent rows mainly load through bracing'],
+    ['Lats / outer back','2 + 4 shared','2 pulldowns + 4 rows; assisted pull-up optional'],
+    ['Mid-back / rhomboids','4 rows','2 wide-grip cable rows + 2 cable rows to abs'],
+    ['LOWER BACK / spinal erectors','2 hinge + brace','2 Romanian deadlift sets; other lifts require bracing'],
     ['Triceps','4 + presses','2 overhead extensions + 2 rope pushdowns; presses assist'],
-    ['Biceps','4 + pulls','2 DB curls + 2 hammer curls; pulls assist'],
-    ['Abs / rectus abdominis','0 direct','No dedicated abdominal sets'],
+    ['Biceps','4 + pulls','2 dumbbell curls + 2 hammer curls; pulls assist'],
+    ['Abs / trunk stability','2 per side','Pallof press trains abdominal bracing and anti-rotation'],
     ['Glutes / hip extensors','2 focus + 4 compound + 2 variable','2 thrusts/bridges, 2 squats, 2 RDLs, 2 leg presses'],
-    ['QUADS','6 targeted','2 squat variation + 2 leg press + 2 leg extension'],
+    ['QUADS','6 targeted','2 goblet squats + 2 leg press + 2 leg extension'],
     ['HAMSTRINGS','4 targeted','2 leg curls + 2 Romanian deadlifts'],
     ['CALVES','2 total','2 calf raise sets on Day 2']
   ];
   const ADDITIONAL=[
     ['Neck','0 direct','No dedicated neck exercise'],
-    ['Upper traps','0 isolated','OHP and rows contribute; no shrug work'],
+    ['Upper traps','0 isolated','Shoulder press and rows contribute; no shrug work'],
     ['Middle traps','4 shared','Rowing recruits scapular retractors'],
-    ['Lower traps','0 isolated','Rows, pulldowns, and OHP recruit variably'],
+    ['Lower traps','0 isolated','Rows, pulldowns and shoulder press recruit variably'],
     ['Rotator cuff','0 isolated','Presses and rowing require stabilization'],
-    ['Serratus anterior','0 isolated','Presses and OHP contribute indirectly'],
+    ['Serratus anterior','0 isolated','Chest and shoulder presses contribute indirectly'],
     ['Triceps long head','2 direct + shared','2 overhead extension sets; pushdowns assist'],
-    ['Brachialis','2 emphasis + shared','2 hammer curl sets; DB curls/pulls assist'],
+    ['Brachialis','2 emphasis + shared','2 hammer curl sets; dumbbell curls and pulls assist'],
     ['Brachioradialis','2 + pulls','Hammer curls, rows and pulldowns assist'],
     ['Forearms / grip','0 isolated','Rows, curls, and RDLs challenge grip'],
-    ['Obliques','0 direct','Compounds require rotational stability'],
-    ['Deep core / stabilizers','0 isolated','Bracing during rows, presses, squats'],
-    ['Hip flexors','0 direct','No hanging leg raises in this plan'],
+    ['Obliques','2 per side','Pallof press resists unwanted trunk rotation'],
+    ['Deep core / stabilizers','2 per side','Pallof press plus bracing during compound lifts'],
+    ['Hip flexors','0 direct','No dedicated hip-flexor exercise'],
     ['Hip abductors: glute med/min','0 isolated','Stabilize squats'],
     ['Hip adductors','0 isolated','Squats and leg press load adductor magnus'],
     ['Hip external rotators','0 isolated','Stabilize hips during squats and hinges'],
@@ -53,15 +53,15 @@
   const GUIDE=[
     'Focused sets prioritize a muscle; shared sets also recruit it.',
     'Exposure categories overlap; do not add them as equal hard sets.',
-    'Optional pull-ups are excluded from 40 working sets.',
+    'Optional assisted pull-up is excluded from 40 working sets.',
     'Glute bridges and hip thrust machines are alternatives, not extra sets.',
-    'Squat variation changes muscle emphasis; control technique and depth.'
+    'Pallof press: both sides per set; 6-8 reps each side. Rest after both sides.'
   ];
   const DOC_HEADER='LIFTBOOK | TRAINING PROGRAM | VERSION '+VERSION;
   const PAGE_ONE_TITLE='Female Beginner Workout Plan';
   const PAGE_TWO_TITLE='Weekly Muscle Coverage';
   const MUSCLE_INTRO='Direct working sets, shared stimulus and accessory muscle coverage.';
-  const VOLUME_NOTE='40 working sets | +1 optional pull-up set';
+  const VOLUME_NOTE='40 working sets | +1 optional assisted pull-up set';
   const COVERAGE_NOTE='40 weekly working sets. Monitor recovery and progress.';
   const COLORS={
     bg:'#0b1423',navy:'#111e30',panel:'#16263d',panel2:'#203b5b',
@@ -82,7 +82,7 @@
     return sec%60===0 ? sec/60+' min':sec+' sec';
   }
   function dose(ex) {
-    return ex.optional?'1 optional set x max clean reps':ex.sets+' sets x '+ex.min+'-'+ex.max+' reps';
+    return (ex.optional?'1 optional set':ex.sets+' sets')+' x '+ex.min+'-'+ex.max+' reps'+(ex.perSide?' per side':'');
   }
   function attr(s) {
     return esc(s);
@@ -124,7 +124,7 @@
             return '<div class="lp-ex"><strong class="lp-ex-name">'+attr(exerciseName(ex))+'</strong>'
               +'<strong class="lp-ex-dose">'+attr(dose(ex))+'</strong>'
               +'<div class="lp-ex-info"><span>'+attr(rirLabel(ex))+' RIR</span>'
-              +'<span>'+attr(ex.rest?'Rest: '+formatRest(ex.rest):'Optional challenge')+'</span></div></div>';
+              +'<span>'+attr(ex.rest?'Rest: '+formatRest(ex.rest):'Optional set')+'</span></div></div>';
           }).join('')+'</section>';
       }).join('')+'</div>'
       +'<section class="lp-rules"><h2>Key Execution & Progression Rules</h2><div class="lp-rule-grid">'+RULES.map(function(row){
@@ -222,7 +222,7 @@
           p.multiline(x+8,top-10,exerciseName(ex),7.4,COLORS.text,157,2,true,8.3);
           p.text(x+8,top-32,dose(ex),6.5,true,COLORS.accent);
           p.text(x+8,top-40,rirLabel(ex)+' RIR',6.3,false,COLORS.muted);
-          p.text(x+111,top-40,ex.rest?'Rest: '+formatRest(ex.rest):'Optional challenge',5.4,false,COLORS.muted);
+          p.text(x+111,top-40,ex.rest?'Rest: '+formatRest(ex.rest):'Optional set',5.4,false,COLORS.muted);
         });
       });
       p.rect(27,158,541,86,COLORS.panel);
@@ -244,7 +244,7 @@
       });
       p.rect(39+3*130,95,122,30,COLORS.panel);
       p.text(39+3*130+5,114,'Weekly total',6.3,false,COLORS.soft);
-      p.text(39+3*130+5,102,'44 sets',8.1,true,COLORS.accent);
+      p.text(39+3*130+5,102,'40 sets',8.1,true,COLORS.accent);
       p.text(39,82,VOLUME_NOTE,7.6,false,COLORS.text);
       p.finish();
     }
@@ -259,7 +259,7 @@
       });
       p.rect(438,706,130,47,COLORS.panel);
       p.text(448,735,'Weekly total',7.2,true,COLORS.soft);
-      p.text(448,718,'44 sets',11,true,COLORS.accent);
+      p.text(448,718,'40 sets',11,true,COLORS.accent);
       function column(x,title,rows,rowH){
         p.text(x,684,title,9.2,true,COLORS.accent);
         p.line(x,678,x+258,678,COLORS.line);
