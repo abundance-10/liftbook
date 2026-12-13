@@ -808,7 +808,8 @@ function renderEquipmentResults() {
   const filtered=db.equipment.filter(eq=>
     (allBranches || eq.gymId===db.currentGymId)
     && !db.gyms.find(g=>g.id===eq.gymId)?.hidden
-    && (visibleStandardNames.has(normalizeMachine(eq.name))||eq.everLogged===true||equipmentHasSavedWorkouts(eq.id))
+    && (visibleStandardNames.has(normalizeMachine(eq.name))||eq.explicitlyAdded===true
+      ||eq.everLogged===true||equipmentHasSavedWorkouts(eq.id))
     && (`${getEx(eq.exerciseId)?.name||''} ${eq.name} ${eq.notes||''} ${db.gyms.find(g=>g.id===eq.gymId)?.name||''} ${eq.archived?'archived':''}`).toLowerCase().includes(term)
   );
   // Consistent Day 1 to Day 3 exercise sequence for every branch.
@@ -854,7 +855,7 @@ function viewEquipment(){
    <input class="text-input" id="machineSearch" type="search" autocomplete="off" aria-label="Search exercises or machines" placeholder="Search exercise or machine" value="${esc(machineSearch)}">
    ${allBranches?'<p class="all-branch-notice">Select a specific branch to add equipment.</p>':''}
    <div id="equipmentResults">${renderEquipmentResults()}</div>
-   <p class="note">Branches are alphabetical. Exercises follow the same Day 1 to Day 3 plan sequence across all gyms. Named machines appear after their first saved workout.</p>`;
+   <p class="note">Branches are alphabetical. Exercises follow the same Day 1 to Day 3 plan sequence across all gyms. Manually added machines appear immediately; automatically suggested machines appear after their first saved workout.</p>`;
 }
 function viewSettings(){
   const hiddenBranches=db.gyms.filter(g=>g.hidden);
@@ -1528,9 +1529,10 @@ function handleSubmit(event){const form=event.target;if(form.id==='editSessionFo
         }
       }
       old.name=name;old.notes=notes;old.unit=unit;
-       fillEmptyNamedMachineDrafts(old);
+      old.explicitlyAdded=true;
+      fillEmptyNamedMachineDrafts(old);
     }else{
-      const x={id:uid(),gymId:db.currentGymId,exerciseId:exId,name,notes,unit,archived:false};
+      const x={id:uid(),gymId:db.currentGymId,exerciseId:exId,name,notes,unit,archived:false,explicitlyAdded:true};
       db.equipment.push(x);
       if(tab==='workout'&&EXERCISES.some(x=>x.id===exId&&x.day===db.day)){
         const draft=getDraft();
