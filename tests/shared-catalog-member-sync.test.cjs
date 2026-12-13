@@ -231,3 +231,78 @@ test('Cloud updates refresh without interrupting active form inputs',()=>{
   assert.match(cloud,/if\(hasFocusedEditor\(\)\)catalogRenderPending=true/);
   assert.match(cloud,/if\(catalogRenderPending&&auth&&accessReady\)/);
 });
+
+
+test('New users reach invitation entry without a membership error',async()=>{
+ const source=extract(cloud,'  async function setupAccount(){','  function resumeOfflineAccount(){');
+ const userId='new-partner';
+ const storage=new Map([['liftbook.workspace.member.v1.'+userId,'stale workspace']]);
+ const localStorage={
+   getItem:k=>storage.get(k)||null,
+   setItem:(k,v)=>storage.set(k,v),
+   removeItem:k=>storage.delete(k)
+ };
+ const calls=[];
+ const api=async url=>{
+   calls.push(url);
+   if(url.includes('/liftbook_shared_members?'))return [];
+   throw Error('Unexpected endpoint '+url);
+ };
+ const window={liftbookApp:{activateAccount:(id,isOwner)=>calls.push(['activate',id,isOwner])}};
+ let renders=0;
+ const implementation=new Function(
+   'auth','callApi','window','localStorage','syncSharedCatalog','render',
+   'const MEMBERSHIP_CACHE_PREFIX="liftbook.workspace.member.v1.";\n'
+   +'let sharedWorkspace=null,sharedRole=null,accessReady=false,ownerInviteCode="",accountChecking=true,tab="workout";\n'
+   +source+'\nreturn {setupAccount,state:()=>({sharedWorkspace,accessReady,accountChecking,tab})};'
+ )({user:{id:userId}},api,window,localStorage,async()=>{throw Error('Should not sync yet');},()=>renders++);
+ await implementation.setupAccount();
+ assert.equal(implementation.state().accessReady,false);
+ assert.equal(implementation.state().accountChecking,false);
+ assert.equal(implementation.state().tab,'settings');
+ assert.equal(storage.has('liftbook.workspace.member.v1.'+userId),false);
+ assert.equal(renders,1);
+ assert.deepEqual(calls.at(-1),['activate','new-partner',false]);
+});
+
+test('Linked partner and owner store account-specific memberships correctly',async()=>{
+ const source=extract(cloud,'  async function setupAccount(){','  function resumeOfflineAccount(){');
+ for(const role of ['member','owner']){
+   const userId='test-'+role;
+   const storage=new Map();
+   const localStorage={
+     getItem:k=>storage.get(k)||null,
+     setItem:(k,v)=>storage.set(k,v),
+     removeItem:k=>storage.delete(k)
+   };
+   const calls=[];
+   const api=async url=>{
+     calls.push(url);
+     if(url.includes('/liftbook_shared_members?'))
+       return [{workspace_id:'workspace-1',role}];
+     if(url.includes('/liftbook_shared_workspaces?'))
+       return [{invite_code:'testing-invitation'}];
+     throw Error('Unexpected endpoint '+url);
+   };
+   const window={liftbookApp:{activateAccount:(id,isOwner)=>calls.push(['activate',id,isOwner])}};
+   let syncs=0,renders=0;
+   const implementation=new Function(
+     'auth','callApi','window','localStorage','syncSharedCatalog','render',
+     'const MEMBERSHIP_CACHE_PREFIX="liftbook.workspace.member.v1.";\n'
+     +'let sharedWorkspace=null,sharedRole=null,accessReady=false,ownerInviteCode="",accountChecking=true,tab="workout";\n'
+     +source+'\nreturn {setupAccount,state:()=>({sharedWorkspace,sharedRole,accessReady,accountChecking,ownerInviteCode})};'
+   )({user:{id:userId}},api,window,localStorage,async()=>{syncs++;},()=>renders++);
+   await implementation.setupAccount();
+   const state=implementation.state();
+   assert.equal(state.accessReady,true);
+   assert.equal(state.accountChecking,false);
+   assert.equal(state.sharedWorkspace,'workspace-1');
+   assert.equal(state.sharedRole,role);
+   assert.equal(renders,1);
+   assert.equal(syncs,1);
+   assert.deepEqual(JSON.parse(storage.get('liftbook.workspace.member.v1.'+userId)),{
+     workspace_id:'workspace-1',role
+   });
+   assert.equal(state.ownerInviteCode,role==='owner'?'testing-invitation':'');
+ }
+});
