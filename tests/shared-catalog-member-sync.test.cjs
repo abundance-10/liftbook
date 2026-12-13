@@ -202,3 +202,32 @@ test('Explicit machine additions show immediately, not unrelated auto-created pr
   assert.match(app,/explicitlyAdded:true/);
   assert.match(app,/old\.explicitlyAdded=true/);
 });
+
+test('A received shared update signals rendering without changing private history',()=>{
+  const src=extract(app,'function applySharedCatalog(rows){','let tab=');
+  const db={currentGymId:'gym1',
+    gyms:[BASE_GYM],equipment:[BASE_MACHINE],
+    sessions:[{id:'owner-only',logs:[]}],drafts:{'gym1|1':{entries:{}}}};
+  let saves=0;
+  const apply=new Function('db','saveDB',src+'\nreturn applySharedCatalog;')(db,()=>{saves++;});
+  const newMachine={id:'partner-machine',gymId:'gym1',exerciseId:'leg-press',
+    name:'Machine Added by Partner',explicitlyAdded:true};
+  const updates=[
+    {record_type:'gym',payload:BASE_GYM},
+    {record_type:'equipment',payload:BASE_MACHINE},
+    {record_type:'equipment',payload:newMachine}
+  ];
+  assert.equal(apply(updates),true);
+  assert.equal(db.equipment.some(eq=>eq.id==='partner-machine'),true);
+  assert.equal(saves,1);
+  assert.equal(db.sessions[0].id,'owner-only');
+  assert.equal(apply(updates),false);
+  assert.equal(saves,1);
+});
+
+test('Cloud updates refresh without interrupting active form inputs',()=>{
+  assert.match(cloud,/const catalogChanged=window\.liftbookApp\.applySharedCatalog\(records\)/);
+  assert.match(cloud,/if\(catalogChanged&&accessReady\)/);
+  assert.match(cloud,/if\(hasFocusedEditor\(\)\)catalogRenderPending=true/);
+  assert.match(cloud,/if\(catalogRenderPending&&auth&&accessReady\)/);
+});
