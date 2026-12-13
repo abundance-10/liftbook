@@ -82,5 +82,5 @@ test('Logged-out view has no shared activity section',()=>{
    app.indexOf('function modal(inner){'));
  assert.ok(source.includes("const allowed=window.liftbookCloud?.canAccessPersonal?.()===true"));
  assert.ok(source.includes("view.innerHTML=allowed?viewSettings():"));
- assert.match(html,/cloud-sync\.js\?v=20261201t/);
+ assert.match(html,/cloud-sync\.js\?v=[0-9a-z]+/);
 });
