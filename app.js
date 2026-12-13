@@ -169,6 +169,7 @@ function applySharedCatalog(rows){
   if(!db.gyms.some(g=>g.id===db.currentGymId&&!g.hidden))
     db.currentGymId=db.gyms.find(g=>!g.hidden)?.id||db.gyms[0].id;
   if(changed)saveDB();
+  return changed;
 }
 
 let tab='workout';
