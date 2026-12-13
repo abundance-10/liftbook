@@ -16,6 +16,7 @@
   let applying = false;
   let timer = null;
   let syncDeferred = false;
+  let catalogRenderPending = false;
   let lastSuccess = '';
   let lastError = '';
   let sessionNotice = '';
@@ -59,6 +60,7 @@
     else{
       localStorage.removeItem(AUTH_STORE);
       accessReady=false;sharedWorkspace=null;sharedRole=null;ownerInviteCode='';
+      catalogRenderPending=false;
       activityRows=[];activityHasMore=false;activityLoading=false;
       activityFetchedAt=0;activityError='';activityNode=null;
       activityWorkspace=null;activityUser=null;activityRequest++;
@@ -303,7 +305,14 @@
     const records=Object.entries(displayed).map(([key,payload])=>({
       record_type:parseCompound(key).type,record_id:parseCompound(key).id,payload
     }));
-    window.liftbookApp.applySharedCatalog(records);
+    const catalogChanged=window.liftbookApp.applySharedCatalog(records);
+    if(catalogChanged&&accessReady){
+      if(hasFocusedEditor())catalogRenderPending=true;
+      else {
+        catalogRenderPending=false;
+        render();
+      }
+    }
     const next={};
     for(const [key,payload] of Object.entries(merged))next[key]=digest(payload);
     // Retain deletion markers to distinguish deletion from new records.
@@ -798,11 +807,17 @@
     }
   });
   document.addEventListener('focusout',()=>{
-    if(!syncDeferred)return;
+    if(!syncDeferred&&!catalogRenderPending)return;
     setTimeout(()=>{
-      if(hasFocusedEditor() || !syncDeferred)return;
-      syncDeferred=false;
-      syncNow();
+      if(hasFocusedEditor())return;
+      if(catalogRenderPending&&auth&&accessReady){
+        catalogRenderPending=false;
+        render();
+      }
+      if(syncDeferred){
+        syncDeferred=false;
+        syncNow();
+      }
     },250);
   });
   window.addEventListener('liftbook:data-saved',schedule);
