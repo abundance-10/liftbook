@@ -9,7 +9,7 @@ const ORIGINAL_EXERCISES = [
   // Day 1, from the user's v28 routine
   { id:'bench', day:1, name:'Barbell Bench Press', sets:2, min:4, max:6, rir:'1–2', rest:240, kind:'Barbell' },
   { id:'leg-extension', day:1, name:'Leg Extension', sets:2, min:4, max:6, rir:'0–1', rest:120, kind:'Machine' },
-  { id:'incline-db', day:1, name:'Dumbbell Incline Chest Press', sets:2, min:4, max:6, rir:'1–2', rest:180, kind:'Dumbbell' },
+  { id:'incline-smith', day:1, name:'Smith Machine Incline Barbell Chest Press', sets:2, min:4, max:6, rir:'1–2', rest:180, kind:'Machine' },
   { id:'leg-curl', day:1, name:'Leg Curl', sets:2, min:4, max:6, rir:'0–1', rest:120, kind:'Machine' },
   { id:'overhead-triceps', day:1, name:'Dumbbell Overhead Triceps Extension', sets:2, min:8, max:10, rir:'0–1', rest:120, kind:'Dumbbell' },
   { id:'rope-pushdown', day:1, name:'Rope Triceps Pushdown', sets:2, min:8, max:10, rir:'0–1', rest:120, kind:'Cable' },
@@ -295,6 +295,7 @@ function machineDropdownLabel(equipment){
   return equipment.name+(branches.length?' · '+branches.join(', '):'');
 }
 const MACHINE_SUGGESTIONS={
+  'incline-smith':['Smith Machine'],
   'leg-curl':['Matrix Leg Curl Machine','Matrix Seated Leg Curl Machine','Matrix Prone Leg Curl Machine','Matrix Versa Seated Leg Curl','Technogym Seated Leg Curl Machine','Technogym Prone Leg Curl Machine','Life Fitness Seated Leg Curl Machine','Hammer Strength Leg Curl Machine'],
   'leg-press':['Matrix Leg Press Machine','Matrix Seated Leg Press Machine','Technogym Leg Press Machine','Life Fitness Leg Press Machine','45 Degree Leg Press Machine'],
   'calf-raise':['Matrix Leg Press Machine','Matrix Calf Raise Machine','Seated Calf Raise Machine','Standing Calf Raise Machine','Technogym Calf Raise Machine'],

@@ -1,7 +1,7 @@
 /* Liftbook Workout Plan. One source drives the app and PDF. */
 (function () {
   'use strict';
-  const VERSION='28';
+  const VERSION='29';
   const PROFILE=[
     ['Profile','32yo Male'],
     ['Height & Weight','177 cm / 72 kg'],
@@ -15,8 +15,8 @@
     ['Front delts','2 + shared','2 overhead press; chest pressing assists'],
     ['Side delts','4 focused','2 DB raises + 2 cable raises; OHP assists'],
     ['Rear delts','2 + rows','2 reverse pec deck; rowing assists'],
-    ['TOTAL CHEST','4 total','2 bench + 2 incline presses'],
-    ['Upper chest','2 focus','2 incline presses; within 4 chest sets'],
+    ['TOTAL CHEST','4 total','2 bench + 2 Smith incline presses'],
+    ['Upper chest','2 focus','2 Smith incline presses; within 4 chest sets'],
     ['Middle / lower chest','2 focus','2 bench focus; other presses overlap'],
     ['Lats / outer back','2 + 4 shared','2 pulldowns + 4 technique-dependent rows'],
     ['Mid-back / rhomboids','4 rows','4 rowing sets; emphasis varies by form'],
