@@ -9,7 +9,7 @@ const ORIGINAL_EXERCISES = [
   // Day 1, from the user's v28 routine
   { id:'bench', day:1, name:'Barbell Bench Press', sets:2, min:4, max:6, rir:'1–2', rest:240, kind:'Barbell' },
   { id:'leg-extension', day:1, name:'Leg Extension', sets:2, min:4, max:6, rir:'0–1', rest:120, kind:'Machine' },
-  { id:'incline-smith', day:1, name:'Smith Machine Incline Barbell Chest Press', sets:2, min:4, max:6, rir:'1–2', rest:180, kind:'Machine' },
+  { id:'incline-smith', day:1, name:'Smith Machine Barbell Incline Chest Press', sets:2, min:4, max:6, rir:'1–2', rest:180, kind:'Machine' },
   { id:'leg-curl', day:1, name:'Leg Curl', sets:2, min:4, max:6, rir:'0–1', rest:120, kind:'Machine' },
   { id:'overhead-triceps', day:1, name:'Dumbbell Overhead Triceps Extension', sets:2, min:8, max:10, rir:'0–1', rest:120, kind:'Dumbbell' },
   { id:'rope-pushdown', day:1, name:'Rope Triceps Pushdown', sets:2, min:8, max:10, rir:'0–1', rest:120, kind:'Cable' },
